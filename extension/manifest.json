@@ -6,7 +6,7 @@
   "description": "Send a link, selection or page to a Satchelink folder in Google Drive.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwaFGlwr7sKyc3aWV0wJExesZzK74C17ZFRQsOVA8dIBtgPpTQc4qg81oPkg3RMttP2zgmj3XdPrHQ5Ovco568iPnM80VfkUDxwUUHFXWAzKGR3xd8zOndMmqaS5A2f5XGBW1H8NAnWdcqoWPVBjO1GvfbZ+5Rw+QLBckMNtrIW5Nxq2oUA1ql9Ke9rKK5JPYist6sSw5x9SFo2RFcXK8hGeVOVT1yJJilPKxHS5h9kMVeF/iSIPXvkfh6V+96H2LpATbXNNU0Zkn4mGORyIg/vv54O3aA67Cs4PxJCURnM8AUA7ohp/OXFXhG0czw52e2W9JbzErdTwHzpU4/NDd8wIDAQAB",
   "permissions": ["contextMenus", "activeTab", "scripting", "identity", "notifications", "storage", "sidePanel", "tabs"],
-  "host_permissions": ["https://www.googleapis.com/*", "https://api.firecrawl.dev/*"],
+  "host_permissions": ["https://www.googleapis.com/*", "https://api.firecrawl.dev/*", "https://www.firecrawl.dev/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "oauth2": {
     "client_id": "927047881792-lr6hv5nrf15su38dvegup1jsogj7adq6.apps.googleusercontent.com",

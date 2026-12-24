@@ -37,10 +37,15 @@
   <small id="account"></small>
   <details>
     <summary>Text of X posts</summary>
-    <p class="muted">With a Firecrawl API key, saving an X post also saves its text (1 credit). Firecrawl gets the post's public link. The key stays on this computer.</p>
-    <input id="key" type="password" placeholder="fc-…" autocomplete="off" aria-label="Firecrawl API key">
-    <div class="actions"><button id="keep">Save key</button><button id="forget" hidden>Remove key</button></div>
-    <p id="keyState" class="muted"></p>
+    <p class="muted">With Firecrawl connected, saving an X post also saves its text (1 credit). Firecrawl gets the post's public link.</p>
+    <button id="connect" class="primary">Connect Firecrawl</button>
+    <p id="keyState" class="muted" role="status"></p>
+    <button id="forget" hidden>Disconnect</button>
+    <details id="paste">
+      <summary>Or paste an API key</summary>
+      <input id="key" type="password" placeholder="fc-…" autocomplete="off" aria-label="Firecrawl API key">
+      <div class="actions"><button id="keep">Save key</button></div>
+    </details>
   </details>
 </section>
 <section id="note" hidden></section>

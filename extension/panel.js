@@ -4,6 +4,7 @@ import {describe, exportAll, extraCopies, removeCopies} from './lib/library.js';
 import {parseNote, setNotes, sameLink, wantsPageText} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
 import {isXPost} from './lib/xpost.js';
+import {connect, disconnect} from './lib/firecrawl.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -113,7 +114,7 @@ async function show(save) {
     ...(note.text ? [make('blockquote', {textContent: note.text})] : []),
     note.page
       ? make('div', {className: 'page', textContent: note.page})
-      : make('p', {className: 'muted', textContent: isXPost(note.url) ? 'No post text yet. Add a key under Text of X posts, then press Save on the post.' : 'No page text yet. Open the page and press Save.'}),
+      : make('p', {className: 'muted', textContent: isXPost(note.url) ? 'No post text yet. Connect Firecrawl under Text of X posts, then press Save on the post.' : 'No page text yet. Open the page and press Save.'}),
     make('p', {textContent: 'Your notes'}),
     notes,
     make('div', {className: 'actions'},
@@ -145,21 +146,34 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 chrome.tabs.onActivated.addListener(() => attempt(renderStatus));
 chrome.tabs.onUpdated.addListener((id, change) => { if (change.url) attempt(renderStatus); });
+const firecrawl = {storage: chrome.storage.local, fetch: (...args) => fetch(...args)};
+
 async function renderKey() {
-  const {firecrawlKey} = await chrome.storage.local.get('firecrawlKey');
-  el('keyState').textContent = firecrawlKey ? 'Key saved ✓' : 'No key yet.';
-  el('forget').hidden = !firecrawlKey;
+  const {firecrawlAuth, firecrawlKey} = await chrome.storage.local.get(['firecrawlAuth', 'firecrawlKey']);
+  el('keyState').textContent = firecrawlAuth ? 'Connected ✓' : firecrawlKey ? 'Using your pasted key ✓' : 'Not connected.';
+  el('connect').hidden = Boolean(firecrawlAuth);
+  el('paste').hidden = Boolean(firecrawlAuth);
+  el('forget').hidden = !firecrawlAuth && !firecrawlKey;
 }
-el('keep').addEventListener('click', () => attempt(async () => {
+
+// Errors belong next to the button, not at the top of a long list.
+async function firecrawlAction(work) {
+  try { await work(); await renderKey(); } catch (error) { el('keyState').textContent = error.message; }
+}
+el('connect').addEventListener('click', () => firecrawlAction(() => {
+  el('keyState').textContent = 'Waiting for Firecrawl sign-in…';
+  return connect({
+    ...firecrawl,
+    redirectUri: chrome.identity.getRedirectURL(),
+    launch: (url) => chrome.identity.launchWebAuthFlow({url, interactive: true}),
+  });
+}));
+el('keep').addEventListener('click', () => firecrawlAction(async () => {
   const key = el('key').value.trim();
   if (!key) return;
   await chrome.storage.local.set({firecrawlKey: key});
   el('key').value = ''; // Never shown again.
-  await renderKey();
 }));
-el('forget').addEventListener('click', () => attempt(async () => {
-  await chrome.storage.local.remove('firecrawlKey');
-  await renderKey();
-}));
+el('forget').addEventListener('click', () => firecrawlAction(() => disconnect(firecrawl)));
 await attempt(renderKey);
 await attempt(refresh);

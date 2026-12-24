@@ -2,6 +2,7 @@ import {buildItem, fileName, toMarkdown, setPage, wantsPageText} from './lib/not
 import {accountEmail} from './lib/drive.js';
 import {saveNote} from './lib/library.js';
 import {isXPost, fetchPost} from './lib/xpost.js';
+import {withCredential} from './lib/firecrawl.js';
 import {cached} from './lib/auth.js';
 import {saving, saved, failed} from './lib/state.js';
 
@@ -70,11 +71,12 @@ export function chromeDeps() {
       chrome.action.setTitle({title: 'Satchelink: saving'});
     },
     remember,
-    fetchPost: async (url) => {
-      const {firecrawlKey} = await chrome.storage.local.get('firecrawlKey');
-      if (!firecrawlKey) return '';
-      step('asking Firecrawl for the post');
-      return fetchPost(url, firecrawlKey, (...args) => fetch(...args));
+    fetchPost: (url) => {
+      const send = (...args) => fetch(...args);
+      return withCredential({storage: chrome.storage.local, fetch: send}, (key) => {
+        step('asking Firecrawl for the post');
+        return fetchPost(url, key, send);
+      });
     },
     readPage: async (tabId) => {
       try {
