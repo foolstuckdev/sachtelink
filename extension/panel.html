@@ -164,6 +164,7 @@
   .pencil, .spark { position: relative; }
   .pencil[aria-expanded=true] { background: var(--hover); color: var(--accent); }
   .pencil.has::after, .spark.has::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .pencil.has::after { top: auto; bottom: 3px; right: 3px; } /* Clear of the plus. */
   .icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-color: transparent; }
 </style>
 <h1 class="sr">Satchelink</h1>

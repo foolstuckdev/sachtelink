@@ -30,7 +30,6 @@ const BIN = icon('M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4');
 const BACK = icon('M10 3L5 8l5 5');
 const DOWN = icon('M8 2.5v7.5M4.5 7L8 10.5 11.5 7M3 13.5h10');
 const CHECK = icon('M3 8.5l3.5 3.5L13 4.5');
-const PENCIL = icon('M10.5 2.5l3 3L6 13H3v-3zM9 4l3 3');
 const SPARK = icon('M7 2.5L8.3 6 11.8 7.3 8.3 8.6 7 12 5.7 8.6 2.2 7.3 5.7 6zM12.5 10.5v3M11 12h3');
 const SPEAKER = icon('M3 6h2.5L9 3v10L5.5 10H3zM11.5 5.5a3.5 3.5 0 010 5');
 const PAUSE = icon('M5.5 3.5v9M10.5 3.5v9');
@@ -528,7 +527,7 @@ async function show(save) {
     paint();
     if (opened) notes.focus();
   };
-  const writing = tool(PENCIL, 'Note', () => compose(el('composer').hidden), 'pencil');
+  const writing = tool(NOTE_ADD, 'Note', () => compose(el('composer').hidden), 'pencil');
   const said = make('button', {className: 'said', title: 'Edit note'});
   said.addEventListener('click', () => compose(true));
   const paint = () => {
