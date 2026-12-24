@@ -17,7 +17,7 @@ export const STAGE = {
 export const cancelSummary = (id) => jobs.cancel(id);
 
 // `load` gives the saved note as it is now; `keep` stores a finished summary.
-export function summaryBox({id, make, button, article, listen, load, keep, toast}) {
+export function summaryBox({id, make, button, article, listen, load, keep, toast, onChange = () => {}}) {
   // Built once and updated in place, so focus stays put and changes are announced.
   const action = button('', () => (jobs.get(id) && !jobs.get(id).failed ? jobs.cancel(id) : run()));
   const status = make('p', {className: 'dim small', role: 'status'});
@@ -49,6 +49,7 @@ export function summaryBox({id, make, button, article, listen, load, keep, toast
     setup.hidden = !job?.failed?.setup;
     if (text !== shown) body.replaceChildren(...(text ? [article(text)] : []));
     shown = text;
+    onChange();
   };
 
   async function run() {
@@ -72,14 +73,12 @@ export function summaryBox({id, make, button, article, listen, load, keep, toast
   jobs.watch(id, paint);
   return {
     box,
+    run,
+    made: () => !box.hidden,
     show(summary) {
       stored = summary;
       if (summary) made.delete(id); // The file has it, or something newer.
       paint();
-    },
-    ask() {
-      if (latest() && !jobs.get(id)) return box.scrollIntoView({block: 'nearest'});
-      return run();
     },
   };
 }

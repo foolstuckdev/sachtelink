@@ -76,3 +76,12 @@ the header. Delete is one click with Undo. Settings has Sign in / Sign out; sign
 - One article at a time, on-device (Prompt API). A fresh session per question: the whole article if it fits, else the opening and the best-matching parts, plus up to three earlier turns.
 - Not saved unless you press Add to note, which appends the question and answer under your notes.
 - Links and pictures are stripped from answers, so text in an article cannot make the panel call out.
+
+## AI screen (2026-12-25, replaces the summary box and ask box on the article page)
+
+- The article page is only the article, with one sparkle (dotted when a summary exists).
+- AI screen: the saved summary, the talk, then at the bottom at most three suggestions, listed vertically, above the box. Suggestions follow the latest answer and hide while you type.
+- Follow-ups are written by the model after the answer; if that fails, fixed ones show.
+- Ask your saves: word-matched passages from at most four saves; no match means the model is not asked. Sources are listed and open the save; Back returns to the answer.
+- Chats are kept per save while the panel is open, and dropped on sign-out or account change.
+- Not done: matching by meaning.

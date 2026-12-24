@@ -48,13 +48,15 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - Opening an X post that was saved without its text fetches it then, if full text is on (1 credit).
 - X articles are saved whole: images are copied into the Markdown file (up to 3.5 MB per post; past that they stay links).
 
-## Summarize and listen
+## Ask and listen
 
-Both use what is built into Chrome and your computer: no key, no cost, nothing sent out.
+All of it uses what is built into Chrome and your computer: no key, no cost, nothing sent out.
 
-- **Summarize** uses Chrome's on-device model (**On-device AI** must be on at `chrome://settings/ai`; if it still won't run, `chrome://on-device-internals` says why). It needs Chrome 138+ on a computer, 22 GB of free disk, and more than 4 GB of graphics memory or 16 GB of RAM. The first use downloads the model; you can keep reading meanwhile. The summary is saved in the file.
-- **Listen**: the speaker at the top reads the article, the one on the summary reads the summary. On-device voices only.
-- **Ask about this article** answers questions with the same model (Chrome's Prompt API), from that article only. A long article is cut down to the parts matching your question. The talk is gone when you leave the save; **Add to note** keeps an answer.
+- The **sparkle** on a save opens its AI screen: suggestions, a question box and its summary. The one next to Settings asks across all your saves, and lists the saves each answer came from. Nothing runs until you tap or type.
+- **Across saves** the panel first finds matching passages by their words, then the model answers from those. It does not match by meaning yet.
+- The summary is saved in the file. A chat lasts while the panel is open; **Add to note** keeps an answer.
+- **Listen**: the speaker on a save reads the article, the one on the summary reads the summary. On-device voices only.
+- It needs Chrome 138+ on a computer, **On-device AI** on at `chrome://settings/ai`, 22 GB of free disk, and more than 4 GB of graphics memory or 16 GB of RAM. The first use downloads the model (`chrome://on-device-internals` shows its state).
 - Summaries and answers are written in English. Chrome handles English, Japanese, Spanish, German and French text.
 
 ## Where saves live

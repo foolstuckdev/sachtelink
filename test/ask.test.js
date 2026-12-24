@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import {relevant, answer, askProblem, plainAnswer} from '../extension/lib/ask.js';
+import {relevant, answer, askProblem, plainAnswer, readiness} from '../extension/lib/ask.js';
 import {addAnswer, parseNote, setNotes} from '../extension/lib/note.js';
 
 const fake = ({window = 4000, availability = 'available', pieces = ['It ', 'does.']} = {}) => {
@@ -57,4 +57,14 @@ test('an answer cannot carry links or pictures out', () => {
 test('an answer can be kept in your note, under what you wrote', () => {
   const md = setNotes('---\nurl: "https://a.dev/"\n---\n', 'mine');
   assert.equal(parseNote(addAnswer(md, 'Why?', '## Notes\nBecause.')).notes, 'mine\n\nQ: Why?\nNotes\nBecause.');
+});
+test('says when only parts of the article were read', async () => {
+  const stages = [];
+  await answer('latency?', {article: long, api: fake({window: 2000}).api, onStage: (s) => stages.push(s.stage)});
+  assert.ok(stages.includes('parts'));
+});
+test('knows before you ask whether it can answer at all', async () => {
+  assert.equal((await readiness(undefined)).text, 'Needs Chrome 138 or later on a computer.');
+  assert.equal((await readiness(fake({availability: 'unavailable'}).api)).setup, true);
+  assert.equal(await readiness(fake({availability: 'downloadable'}).api), undefined);
 });

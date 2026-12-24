@@ -56,7 +56,7 @@
   dt { color: var(--dim); }
   dd { margin: 0; }
 
-  #note, #prefs, #welcome { padding: 0 12px 24px; }
+  #note, #prefs, #welcome, #ai { padding: 0 12px 24px; }
   #welcome { padding: 48px 20px 24px; }
   #welcome h2 { font-size: 20px; margin: 16px 0 4px; }
   #postsOffer { display: flex; align-items: flex-start; gap: 10px; margin-top: 24px; cursor: pointer; }
@@ -130,25 +130,30 @@
   .summary .head button:not(.icon) { min-height: 24px; padding: 0 6px; border-color: transparent; color: var(--accent); }
   .summary .head .icon { height: 24px; min-height: 24px; }
   .summary .page > :last-child, .summary .page > :last-child > :last-child { margin-bottom: 0; }
-  .ask { display: block; width: 100%; margin: 0 0 14px; text-align: left; color: var(--dim); }
-  #chat { padding: 4px 12px 10px; border-top: 1px solid var(--line); background: var(--bg); }
-  #chat .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  #chat .thread { position: relative; max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
-  #chat .turn { padding: 6px 0; }
-  #chat .turn + .turn { border-top: 1px solid var(--line); }
-  #chat .turn .head { align-items: flex-start; }
-  #chat .asked { flex: 1; margin: 4px 0; font-weight: 600; white-space: pre-wrap; }
-  #chat .turn .page > :last-child, #chat .turn .page > :last-child > :last-child { margin-bottom: 0; }
-  #chat .add { color: var(--accent); }
-  #chat > button { margin: 0 6px 8px 0; }
-  #chat .hint { margin: 0 0 6px; }
-  #chat .entry { display: flex; align-items: flex-end; gap: 6px; }
-  #chat textarea { flex: 1; resize: none; min-height: 36px; max-height: 20vh; }
-  #chat textarea:focus-visible { outline-offset: -2px; border-color: var(--accent); }
-  #chat .entry .icon { width: 36px; height: 36px; border-color: var(--edge); }
-  #chat .entry [title=Stop] path { fill: currentColor; }
+  #ai .bar h2 { flex: 1; min-width: 0; font-size: 14px; }
+  #chat { padding: 8px 12px 10px; border-top: 1px solid var(--line); background: var(--bg); }
+  #chat > div > button { margin: 0 6px 8px 0; }
+  .ideas { margin: 0 0 6px; }
+  .ideas button { display: flex; gap: 8px; width: 100%; border-color: transparent; padding: 4px 6px; text-align: left; }
+  .ideas button::before { content: '' / ''; width: 6px; height: 6px; margin: 4px 2px 0 0; flex: none; border: solid var(--accent); border-width: 0 0 1.5px 1.5px; }
+  .turn { padding: 8px 0; scroll-margin-top: 48px; }
+  .turn + .turn { border-top: 1px solid var(--line); }
+  .turn .head { display: flex; align-items: flex-start; gap: 6px; }
+  .asked { flex: 1; min-width: 0; margin: 4px 0; font-weight: 600; white-space: pre-wrap; }
+  .acts { display: flex; flex: none; }
+  .acts button { color: var(--accent); }
+  .turn .page > :last-child, .turn .page > :last-child > :last-child { margin-bottom: 0; }
+  .sources h3 { margin: 10px 0 2px; }
+  .source { display: block; width: 100%; padding: 6px; border-color: transparent; text-align: left; }
+  .source span { display: block; overflow-wrap: anywhere; }
+  .entry { display: flex; align-items: flex-end; gap: 6px; }
+  .entry textarea { flex: 1; resize: none; min-height: 36px; max-height: 20vh; }
+  .entry textarea:focus-visible { outline-offset: -2px; border-color: var(--accent); }
+  .entry .icon { width: 36px; height: 36px; border-color: var(--edge); }
+  .entry [title=Stop] path { fill: currentColor; }
+  .hint[role=status] { margin: 0 0 6px; }
   @media (prefers-reduced-motion: no-preference) {
-    #chat .turn .hint { animation: waiting 1.6s ease-in-out infinite alternate; }
+    .turn .hint { animation: waiting 1.6s ease-in-out infinite alternate; }
     @keyframes waiting { to { opacity: .5; } }
   }
   .reading { background: var(--hover); box-shadow: 0 0 0 4px var(--hover); border-radius: 4px; }
@@ -156,9 +161,9 @@
   #player[hidden] { display: none; }
   #player span { flex: 1; }
   .said { display: block; width: 100%; margin: 8px 0; padding: 8px 10px; border: 0; background: var(--hover); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .pencil { position: relative; }
+  .pencil, .spark { position: relative; }
   .pencil[aria-expanded=true] { background: var(--hover); color: var(--accent); }
-  .pencil.has::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .pencil.has::after, .spark.has::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
   .icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-color: transparent; }
 </style>
 <h1 class="sr">Satchelink</h1>
@@ -169,6 +174,7 @@
       <p id="pageSite" class="one"></p>
     </div>
     <button id="save" class="primary" disabled>Save</button>
+    <button id="askAll" class="icon" aria-label="Ask your saves" title="Ask your saves" hidden><svg viewBox="0 0 16 16"><path d="M7 2.5L8.3 6 11.8 7.3 8.3 8.6 7 12 5.7 8.6 2.2 7.3 5.7 6zM12.5 10.5v3M11 12h3"/></svg></button>
     <button id="settings" class="icon" aria-label="Settings" title="Settings"><svg viewBox="0 0 16 16"><path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7"/><circle cx="10.75" cy="4.5" r="1.75"/><circle cx="5.25" cy="11.5" r="1.75"/></svg></button>
   </div>
 </header>
@@ -212,6 +218,10 @@
     <ul id="list"></ul>
   </section>
   <section id="note" hidden></section>
+  <section id="ai" hidden aria-labelledby="aiTitle">
+    <div class="bar"><button id="aiBack" class="icon" aria-label="Back" title="Back"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button><h2 id="aiTitle" class="one"></h2></div>
+    <div id="aiBody"></div>
+  </section>
   <section id="prefs" hidden aria-labelledby="prefsTitle">
     <div class="bar"><button id="prefsBack" class="icon" aria-label="Back" title="Back"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button><h2 id="prefsTitle" tabindex="-1">Settings</h2></div>
 
