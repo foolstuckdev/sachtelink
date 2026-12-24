@@ -2,14 +2,14 @@
   "manifest_version": 3,
   "minimum_chrome_version": "116",
   "name": "Satchelink",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Save links, selections and pages, on this device or in your Google Drive.",
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwaFGlwr7sKyc3aWV0wJExesZzK74C17ZFRQsOVA8dIBtgPpTQc4qg81oPkg3RMttP2zgmj3XdPrHQ5Ovco568iPnM80VfkUDxwUUHFXWAzKGR3xd8zOndMmqaS5A2f5XGBW1H8NAnWdcqoWPVBjO1GvfbZ+5Rw+QLBckMNtrIW5Nxq2oUA1ql9Ke9rKK5JPYist6sSw5x9SFo2RFcXK8hGeVOVT1yJJilPKxHS5h9kMVeF/iSIPXvkfh6V+96H2LpATbXNNU0Zkn4mGORyIg/vv54O3aA67Cs4PxJCURnM8AUA7ohp/OXFXhG0czw52e2W9JbzErdTwHzpU4/NDd8wIDAQAB",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt9rq72574EmOagrcpl/1HWkE2qAf7yrG09oo1rU2ioal91/pQhGNmYZHMWBKkxJXICtobOllS7qE2GjrkHVbEFaAb2ReODc/EY5bbiX6Ft2nMb+7SgzALXp5KHMdNJ8KEhdOoB9bGk6z09Q0JelZEHJtaV47So/yiuMVz7r7PhnJm1W73sFYAyTuWsgzW+qQukXbVCoeXDHqKINRlqy2+1KWj2LceWy0M2vqRg64S3AqQuYtLmbGhObCr2KwuCidKXftelW9Cl8YEPaa0JO5rpKkN5xOmCM0yEYvshN0lBhqY7e//9Ft4FzO5zGuqSgoPtMy+RG+sVuB8UvjP2YDWQIDAQAB",
   "permissions": ["contextMenus", "activeTab", "scripting", "identity", "notifications", "storage", "unlimitedStorage", "alarms", "sidePanel", "tabs"],
   "host_permissions": ["https://www.googleapis.com/*", "https://api.firecrawl.dev/*", "https://www.firecrawl.dev/*", "https://pbs.twimg.com/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "oauth2": {
-    "client_id": "927047881792-lr6hv5nrf15su38dvegup1jsogj7adq6.apps.googleusercontent.com",
+    "client_id": "927047881792-5targtok8nosodqpmgper43udpgh90ns.apps.googleusercontent.com",
     "scopes": ["https://www.googleapis.com/auth/drive.file"]
   },
   "background": {"service_worker": "background.js", "type": "module"},

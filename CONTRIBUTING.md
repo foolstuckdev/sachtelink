@@ -32,13 +32,13 @@ All tests must pass before you send a change.
 
 ## Use your own Google sign-in
 
-The Google client in `extension/manifest.json` accepts only accounts on its test list. To use your own client, do these steps:
+The Google client in `extension/manifest.json` works only with the Satchelink extension ID. To use your own client, do these steps:
 
 1. Go to <https://console.cloud.google.com> and make a project.
 2. Enable the **Google Drive API**.
 3. Open **Google Auth Platform**. Type the app name and your email. Select **External**.
 4. Under **Audience**, add your account as a test user.
-5. Under **Clients**, make a client of the type **Chrome Extension**. The item ID is `ohehnmglcaladhnamieapbagkhjghdbn`.
+5. Under **Clients**, make a client of the type **Chrome Extension**. The item ID is `dljiepeplmidddecfllmplbekodjaadl`.
 6. Put the client ID in `extension/manifest.json`.
 
 Do not include your client ID in a pull request.

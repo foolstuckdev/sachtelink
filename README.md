@@ -62,16 +62,14 @@ These features are not available. There is no date for them.
 
 Satchelink is not in the Chrome Web Store. Install it from a file.
 
-1. Download [`release/satchelink-0.1.0.zip`](release/satchelink-0.1.0.zip).
+1. Download [`release/satchelink-0.1.1.zip`](release/satchelink-0.1.1.zip).
 2. Unzip the file. Keep the folder in a safe place.
 3. Open `chrome://extensions`.
 4. Set **Developer mode** to on.
 5. Click **Load unpacked**.
 6. Select the folder.
 
-**Google sign-in limit:** the Google sign-in is in test mode. Only accounts on the test list can sign in. All features that do not use Google Drive operate without sign-in.
-
-**About the CRX file:** [`release/satchelink-0.1.0.crx`](release/satchelink-0.1.0.crx) is also available. Chrome on Mac and Windows blocks CRX files that do not come from the Chrome Web Store. Chrome on Linux can install it. In the CRX version, Google sign-in and Firecrawl sign-in do not operate. Use the zip file when you can.
+**About the CRX file:** [`release/satchelink-0.1.1.crx`](release/satchelink-0.1.1.crx) is also available. Chrome on Mac and Windows blocks CRX files that do not come from the Chrome Web Store. Chrome on Linux can install it. In the CRX version, Google sign-in and Firecrawl sign-in do not operate. Use the zip file when you can.
 
 ## How it connects
 

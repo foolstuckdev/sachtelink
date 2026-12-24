@@ -2,14 +2,22 @@
 
 This file lists the changes in each version of Satchelink.
 
-## 0.1.0 (2026-12-25)
-
-This is the first version.
+## 0.1.1 (2026-12-25)
 
 Files:
 
-- [`release/satchelink-0.1.0.zip`](release/satchelink-0.1.0.zip), for **Load unpacked**
-- [`release/satchelink-0.1.0.crx`](release/satchelink-0.1.0.crx), a packed extension. Read the limits in [README.md](README.md#install).
+- [`release/satchelink-0.1.1.zip`](release/satchelink-0.1.1.zip), for **Load unpacked**
+- [`release/satchelink-0.1.1.crx`](release/satchelink-0.1.1.crx), a packed extension
+
+### Changed
+
+- The extension has the same ID as the Chrome Web Store item. If you used version 0.1.0 without Google Drive, export your items before you change to this version.
+- Google sign-in accepts any Google account.
+- Connect Firecrawl again after you update.
+
+## 0.1.0 (2026-12-25)
+
+This is the first version.
 
 ### Added
 
