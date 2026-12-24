@@ -1,14 +1,14 @@
 import {view} from './lib/state.js';
 import {listSaves, readSave, trashSave, restoreSave, editSave} from './lib/store.js';
 import {mergeNotes} from './lib/merge.js';
-import {homeOf} from './lib/home.js';
+import {homeOf, signOut} from './lib/home.js';
 import {deviceStore} from './lib/local.js';
 import {describe, exportAll, extraCopies, removeCopies, addPostText} from './lib/library.js';
 import {parseNote, setNotes, sameLink, wantsPageText, cleanTitle} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
 import {isXPost, fetchPost, keptText, forgetText} from './lib/xpost.js';
 import {withCredential} from './lib/firecrawl.js';
-import {site, dayLabel, timeLabel, meta, blocks, inline, search, friendly, unsavable} from './lib/ui.js';
+import {site, dayLabel, timeLabel, meta, blocks, inline, search, friendly, unsavable, announcement} from './lib/ui.js';
 import {autosave} from './lib/draft.js';
 import {renderSettings, wireSettings} from './lib/settings.js';
 
@@ -18,7 +18,11 @@ const make = (tag, props = {}, ...children) => {
   node.append(...children);
   return node;
 };
-const BIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>';
+const icon = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+const BIN = icon('M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4');
+const BACK = icon('M10 3L5 8l5 5');
+const DOWN = icon('M8 2.5v7.5M4.5 7L8 10.5 11.5 7M3 13.5h10');
+const CHECK = icon('M3 8.5l3.5 3.5L13 4.5');
 
 let saves = [];
 let loaded = false;
@@ -44,6 +48,7 @@ function toast(text, label, action, lasts) {
   clearTimeout(toastTimer);
   words.textContent = text;
   button.textContent = label ?? 'Dismiss';
+  button.hidden = !label && Boolean(lasts); // A passing note needs no button.
   button.onclick = () => { box.hidden = true; if (action) attempt(action); };
   box.hidden = false;
   if (lasts) toastTimer = setTimeout(() => { box.hidden = true; }, lasts);
@@ -96,29 +101,11 @@ function button(text, onClick, className = '') {
   return node;
 }
 
-// A first press asks, a second does it. It backs down by itself.
-function deleter(className, contents, name, work) {
-  const node = make('button', {className, title: 'Delete', ariaLabel: `Delete ${name}`});
-  let armed = false;
-  let timer;
-  const disarm = () => {
-    clearTimeout(timer);
-    armed = false;
-    node.classList.remove('armed');
-    node.ariaLabel = `Delete ${name}`;
-    node.innerHTML = contents; // Fixed markup from this file only.
-  };
-  disarm();
-  node.addEventListener('click', () => attempt(async () => {
-    if (armed) return busy(node, 'Deleting…', work);
-    armed = true;
-    node.textContent = 'Delete?';
-    node.ariaLabel = `Press again to delete ${name}`;
-    node.classList.add('armed');
-    timer = setTimeout(disarm, 4000);
-  }));
-  for (const event of ['blur', 'mouseleave']) node.addEventListener(event, disarm);
-  node.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); disarm(); } });
+// An icon on its own, named for those who cannot see it.
+function tool(contents, label, onClick, className = '') {
+  const node = make('button', {className: `icon ${className}`, title: label, ariaLabel: label});
+  node.innerHTML = contents; // Fixed markup from this file only.
+  node.addEventListener('click', () => attempt(() => onClick(node)));
   return node;
 }
 
@@ -139,17 +126,15 @@ async function renderStatus() {
   el('pageTitle').textContent = cleanTitle(tab?.title ?? '') || 'This page';
   el('pageSite').textContent = reason || site(url);
   el('pageSite').classList.toggle('one', !reason);
-  el('save').textContent = saving ? 'Saving…' : done ? 'Saved ✓' : 'Save';
+  if (done && !saving) el('save').innerHTML = `${CHECK}Saved`;
+  else el('save').textContent = saving ? 'Saving…' : 'Save';
   // Saving again keeps a new highlight or newer page text, so it stays pressable.
   el('save').title = done ? 'Save again to update the page text' : 'Save this page (Alt+Shift+S)';
   el('save').className = done ? 'done' : 'primary';
   el('save').disabled = !loaded || saving || Boolean(reason);
-  el('status').textContent = status;
   clearTimeout(fade);
-  if (status && state.status?.kind === 'saved') fade = setTimeout(() => attempt(renderStatus), 8500);
   if (saving) fade = setTimeout(() => attempt(renderStatus), 125_000);
-  el('folder').hidden = home !== 'drive' || !state.folderId;
-  el('folder').href = `https://drive.google.com/drive/folders/${encodeURIComponent(state.folderId ?? '')}`;
+  if (status.startsWith('The last save')) toast(status);
 }
 
 function row(save) {
@@ -158,7 +143,7 @@ function row(save) {
     make('span', {className: 'meta', textContent: meta(save, timeLabel(new Date(save.createdTime)))}));
   main.dataset.id = save.id;
   main.addEventListener('click', () => attempt(() => show(save)));
-  return make('li', {className: 'save'}, main, deleter('bin', BIN, save.title, () => trash(save)));
+  return make('li', {className: 'save'}, main, tool(BIN, `Delete ${save.title}`, (self) => busy(self, '', () => trash(save)), 'bin'));
 }
 
 function renderList() {
@@ -179,7 +164,6 @@ function renderList() {
   el('empty').hidden = saves.length > 0;
   el('search').hidden = saves.length < 6; // Nothing to search through yet.
   el('count').hidden = !el('search').value.trim();
-  el('export').hidden = saves.length === 0;
   attempt(renderBanner);
 }
 
@@ -266,7 +250,7 @@ async function trash(save) {
   requestSync();
   if (screen === 'note') await back();
   else await refresh();
-  toast(home === 'drive' ? `Moved "${save.title}" to Drive trash.` : `Deleted "${save.title}".`, 'Undo', async () => {
+  toast(home === 'drive' ? 'Moved to Drive trash.' : 'Deleted.', 'Undo', async () => {
     await restoreSave(save.id, deps);
     requestSync();
     await refresh();
@@ -337,7 +321,7 @@ async function show(save) {
   place.id = save.id;
   go('note');
   const here = visit;
-  const bar = make('div', {className: 'bar'}, button('← Back', back), make('span', {className: 'spacer'}));
+  const bar = make('div', {className: 'bar'}, tool(BACK, 'Back', back), make('span', {className: 'spacer'}));
   const heading = make('h2', {textContent: save.title, tabIndex: -1});
   el('note').replaceChildren(bar, heading, dim('Opening…'));
   heading.focus();
@@ -387,11 +371,11 @@ async function show(save) {
   if (left !== undefined) attempt(() => chrome.storage.local.remove(keys.slice(1)));
 
   bar.append(
-    button('Export', (self) => busy(self, 'Exporting…', async () => {
+    tool(DOWN, 'Export this save', (self) => busy(self, '', async () => {
       await keeper.flush();
       download(save.name, await readSave(save.id, deps));
     })),
-    deleter('', 'Delete', save.title, () => trash(save)));
+    tool(BIN, 'Delete', (self) => busy(self, '', () => trash(save))));
   const when = note.saved ? new Date(note.saved) : new Date(save.createdTime);
   const body = make('div');
   el('note').replaceChildren(
@@ -420,16 +404,19 @@ el('save').addEventListener('click', () => attempt(async () => {
 el('export').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
   const text = await exportAll(saves, deps, (n) => toast(`Exporting ${n} of ${saves.length}…`));
   download(`satchelink-export-${new Date().toISOString().slice(0, 10)}.md`, text);
-  toast(`Exported ${saves.length} saves.`, undefined, undefined, 4000);
+  toast(`Exported ${saves.length} ${saves.length === 1 ? 'save' : 'saves'}.`, undefined, undefined, 4000);
 })));
 el('settings').addEventListener('click', () => attempt(showSettings));
 el('prefsBack').addEventListener('click', () => attempt(back));
 wireSettings({
-  connectDrive: signIn,
-  stopSyncing: async () => {
-    await chooseLocal();
-    toast('Changes stay on this device. If you connect again, you will be asked about anything you deleted.', undefined, undefined, 8000);
+  signIn,
+  signOut: async () => {
+    await signOut(chrome.storage.local, chrome.identity, (url) => fetch(url, {mode: 'no-cors'}));
+    go('library'); // refresh() sends you on to the welcome screen.
+    await refresh();
+    el('welcomeTitle').focus();
   },
+  count: () => saves.length,
 });
 el('chooseDrive').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
   el('welcomeState').textContent = 'Waiting for Google sign-in…';
@@ -478,6 +465,8 @@ chrome.storage.onChanged.addListener((changes) => {
     });
   }
   if (!changes.state) return;
+  const said = announcement(changes.state.oldValue, changes.state.newValue);
+  if (said) toast(said.text, said.retry ? 'Try again' : undefined, said.retry ? async () => el('save').click() : undefined, said.retry ? undefined : 3000);
   attempt(changes.state.newValue?.status?.kind === 'saved' ? refresh : renderStatus);
 });
 chrome.tabs.onActivated.addListener(() => attempt(renderStatus));

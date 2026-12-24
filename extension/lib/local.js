@@ -6,7 +6,7 @@ const KEEP_TRASH = 30 * 24 * 60 * 60_000;
 // Which Google account is in use, and whether you stopped syncing.
 const settings = async () => {
   const {syncAccount, home} = await chrome.storage.local.get(['syncAccount', 'home']);
-  return {account: syncAccount, paused: home === 'local'};
+  return {account: syncAccount, paused: home !== 'drive'};
 };
 export const deviceStore = (table = deviceTable()) => localStore(table, undefined, settings);
 

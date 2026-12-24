@@ -88,3 +88,12 @@ export function unsavable(url) {
     return error.message;
   }
 }
+
+// The one short line to show when a save finishes, however it was started.
+export function announcement(before, after) {
+  const was = before?.status, status = after?.status;
+  if (!status || (was && was.kind === status.kind && was.at === status.at)) return undefined;
+  if (status.kind === 'saved') return {text: `${status.text.split(':')[0]}.`};
+  if (status.kind === 'failed') return {text: `Not saved: ${status.text}`, retry: true};
+  return undefined;
+}

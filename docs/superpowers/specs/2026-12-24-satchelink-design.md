@@ -56,3 +56,9 @@ read and an upload, can still be overwritten.
 Rows carry `account`; the device shows and syncs only the current one's (unclaimed rows join the
 first connected). Deletes made while stopped are `held` until the user answers.
 
+
+## Panel rules (2026-12-25)
+
+Every confirmation is the one toast at the bottom. Persistent problems use the single slot under
+the header. Delete is one click with Undo. Settings has Sign in / Sign out; signing out sets
+`home: 'out'`, which shows the welcome screen.
