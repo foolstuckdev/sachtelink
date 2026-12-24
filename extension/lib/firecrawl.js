@@ -1,7 +1,7 @@
 // Signing in to Firecrawl (OAuth with PKCE, no secret). A pasted API key still works.
 const HOME = 'https://www.firecrawl.dev/api/oauth';
 const API = 'https://api.firecrawl.dev/';
-const CLIENT_ID = 'dyn_b545ad8a4b05407d92a9379f4f3a355d'; // Public: names this app, grants nothing.
+const CLIENT_ID = 'dyn_be3f73d1524748c3b1b10a351e849c5c'; // Public: names this app, grants nothing.
 
 const base64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
