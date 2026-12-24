@@ -76,7 +76,7 @@ export function summaryProblem(error) {
   const say = (text, retry = true) => ({text, retry});
   if (error.name === 'AbortError') return undefined;
   if (error.code === 'missing') return say('Needs Chrome 138 or later on a computer.', false);
-  if (error.code === 'unsupported') return say("This computer can't run Chrome's summarizer. It needs 22 GB free disk, plus over 4 GB of graphics memory or 16 GB of RAM.");
+  if (error.code === 'unsupported') return {...say("Chrome's summarizer isn't available. Check that On-device AI is on (Settings → System), then restart Chrome."), settings: true};
   if (error.code === 'empty') return say('Got an empty summary.');
   if (error.name === 'NotAllowedError') return say('Chrome needs a click to start the download.');
   if (error.name === 'NotSupportedError') return say("Can't summarize this language.", false);

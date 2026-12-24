@@ -48,7 +48,10 @@ test('says how the model download is going, and when it stalls', async () => {
 test('a browser or computer that cannot do it says why', async () => {
   const why = async (options) => summaryProblem(await summarize('t', options).catch((e) => e));
   assert.match((await why({api: undefined})).text, /Chrome 138/);
-  assert.match((await why({api: fake({availability: 'unavailable'}).api})).text, /22 GB free disk.*graphics memory or 16 GB/);
+  const off = await why({api: fake({availability: 'unavailable'}).api});
+  assert.match(off.text, /On-device AI.*System/); // Chrome gives no reason, so none is claimed.
+  assert.doesNotMatch(off.text, /computer can't/);
+  assert.deepEqual([off.retry, off.settings], [true, true]);
 });
 test('every failure has a short line, and a way on where there is one', () => {
   const say = (name) => summaryProblem(Object.assign(new Error('x'), {name}));

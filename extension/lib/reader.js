@@ -23,9 +23,10 @@ export function summaryBox({id, make, button, article, listen, load, keep, toast
   const status = make('p', {className: 'dim small', role: 'status'});
   const problem = make('p', {className: 'dim', role: 'alert'});
   const retry = button('Retry', () => run());
+  const settings = button('Open Chrome settings', () => chrome.tabs.create({url: 'chrome://settings/system'}));
   const body = make('div');
   const box = make('div', {className: 'summary', hidden: true},
-    make('div', {className: 'head'}, make('h3', {textContent: 'Summary'}), ...(listen ? [listen] : []), action), status, problem, retry, body);
+    make('div', {className: 'head'}, make('h3', {textContent: 'Summary'}), ...(listen ? [listen] : []), action), status, problem, settings, retry, body);
   let stored = '';
   let shown = '';
   const latest = () => made.get(id) ?? stored;
@@ -45,6 +46,7 @@ export function summaryBox({id, make, button, article, listen, load, keep, toast
     set(status, working ? job.message ?? 'Getting ready…' : '');
     set(problem, job?.failed?.text ?? '');
     retry.hidden = !job?.failed?.retry;
+    settings.hidden = !job?.failed?.settings;
     if (text !== shown) body.replaceChildren(...(text ? [article(text)] : []));
     shown = text;
   };
