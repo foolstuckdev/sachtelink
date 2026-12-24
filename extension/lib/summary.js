@@ -76,13 +76,13 @@ export function summaryProblem(error) {
   const say = (text, retry = true) => ({text, retry});
   if (error.name === 'AbortError') return undefined;
   if (error.code === 'missing') return say('Needs Chrome 138 or later on a computer.', false);
-  if (error.code === 'unsupported') return say("This computer can't run Chrome's summarizer. It needs 22 GB of free disk.");
-  if (error.code === 'empty') return say('Nothing came back.');
-  if (error.name === 'NotAllowedError') return say('Press Retry to start.');
+  if (error.code === 'unsupported') return say("This computer can't run Chrome's summarizer. It needs 22 GB free disk, plus over 4 GB of graphics memory or 16 GB of RAM.");
+  if (error.code === 'empty') return say('Got an empty summary.');
+  if (error.name === 'NotAllowedError') return say('Chrome needs a click to start the download.');
   if (error.name === 'NotSupportedError') return say("Can't summarize this language.", false);
   if (error.name === 'QuotaExceededError') return say('Too long to summarize.', false);
   if (error.name === 'NetworkError') return say('Download failed. Check your connection.');
-  return say('Summarizer failed.');
+  return say("Couldn't summarize. Try again.");
 }
 
 // One job per save. It carries on while you look at something else.

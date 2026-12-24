@@ -68,9 +68,9 @@
   .wide ~ .wide { margin-top: 12px; }
   .small { font-size: 12px; margin: 0; }
   .group { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; text-align: left; line-height: 1.5; }
+  .item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; text-align: left; line-height: 1.5; }
   .item + .item { border-top: 1px solid var(--line); }
-  .item > div, .item > span:first-child { min-width: 0; }
+  .item > div, .item > span:first-child { flex: 1 1 9em; min-width: 0; }
   .item p { margin: 0; }
   .item span span { display: block; }
   .item > button { flex: none; }
@@ -123,8 +123,11 @@
   #composer .hint:empty { display: none; }
   .summary { margin: 10px 0 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
   .summary .head { display: flex; align-items: center; justify-content: space-between; }
-  .summary h3 { margin: 0; }
-  .summary .head button { min-height: 24px; padding: 0 6px; border-color: transparent; color: var(--accent); }
+  .summary h3 { flex: 1; margin: 0; }
+  button[aria-pressed=true] { background: var(--hover); color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .summary .head button:not(.icon) { min-height: 24px; padding: 0 6px; border-color: transparent; color: var(--accent); }
+  .summary .head .icon { height: 24px; min-height: 24px; }
   .summary .page > :last-child, .summary .page > :last-child > :last-child { margin-bottom: 0; }
   .reading { background: var(--hover); box-shadow: 0 0 0 4px var(--hover); border-radius: 4px; }
   #player { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg); }
@@ -154,7 +157,7 @@
     <p class="dim">Pages, links and highlights.</p>
     <label id="postsOffer">
       <input id="withPosts" type="checkbox" checked>
-      <span>Also get text from sites like X<span class="dim small">Sends those links to Firecrawl. Needs a free account: sign up or sign in next.</span></span>
+      <span>Also get full text from sites like X<span class="dim small">Sends those links to Firecrawl. Needs a free account: sign up or sign in next.</span></span>
     </label>
     <button class="primary wide" id="chooseDrive">Sign in with Google</button>
     <p class="dim small">Synced to your Google Drive.</p>
@@ -203,7 +206,7 @@
     <h3>Full text</h3>
     <div class="group">
       <label class="item">
-        <span>Fetch through Firecrawl<span class="dim small">For sites we don't read directly, like X. 1 credit per link.</span></span>
+        <span>Get full text<span class="dim small">For sites we don't read directly, like X. Uses Firecrawl, 1 credit per link.</span></span>
         <input id="posts" type="checkbox" role="switch">
       </label>
     </div>

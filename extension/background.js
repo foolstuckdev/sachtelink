@@ -21,7 +21,7 @@ export async function handle(info, tab, {save, readPage, fetchPost, forget, prog
     if (isXPost(item.url)) {
       try {
         page = await fetchPost(item.url);
-        if (page === undefined) missing = ' (link only: turn on post text in Settings)';
+        if (page === undefined) missing = ' (link only: turn on full text in Settings)';
       } catch (error) {
         missing = ` (link only. ${friendly(error).text})`; // The link is still saved.
       }

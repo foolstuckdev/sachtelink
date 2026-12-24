@@ -45,7 +45,7 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - Deleting moves the file to Drive trash, with Undo.
 - Shortcuts: `Alt+Shift+L` opens the panel, `Alt+Shift+S` saves the page. Change them at `chrome://extensions/shortcuts`.
 - The panel shows one screen at a time. **Export all saves** and the Drive folder link are in Settings.
-- Opening an X post that was saved without its text fetches it then, if post text is on (1 credit).
+- Opening an X post that was saved without its text fetches it then, if full text is on (1 credit).
 - X articles are saved whole: images are copied into the Markdown file (up to 3.5 MB per post; past that they stay links).
 
 ## Summarize and listen
@@ -53,7 +53,7 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 Both use what is built into Chrome and your computer: no key, no cost, nothing sent out.
 
 - **Summarize** uses Chrome's on-device model. It needs Chrome 138+ on a computer, 22 GB of free disk, and more than 4 GB of graphics memory or 16 GB of RAM. The first use downloads the model; you can keep reading meanwhile. The summary is saved in the file.
-- **Listen** reads the summary if there is one, otherwise the article, with on-device voices only.
+- **Listen**: the speaker at the top reads the article, the one on the summary reads the summary. On-device voices only.
 - Summaries are written in English. Chrome handles English, Japanese, Spanish, German and French text.
 
 ## Where saves live

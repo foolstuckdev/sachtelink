@@ -24,7 +24,7 @@ test('save failure is reported', async () => {
   const d = deps(async () => { throw new Error('sign-in declined'); });
   await handle({pageUrl: 'https://a.dev/'}, {title: 'Guide'}, d);
   assert.equal(d.notes.at(-1).title, 'Not saved');
-  assert.match(d.notes.at(-1).message, /sign-in declined/);
+  assert.equal(d.notes.at(-1).message, 'Something went wrong. Try again.');
 });
 test('manifest asks for no more than needed', () => {
   const m = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));

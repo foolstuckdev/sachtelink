@@ -78,14 +78,14 @@ export function friendly({message}) {
   const say = (text, action = 'retry') => ({text, action});
   if (/did not approve|user cancel|closed by the user/i.test(message)) return say('Sign-in cancelled.', 'signin');
   if (/^Firecrawl/.test(message)) {
-    if (/sign-in ended/.test(message)) return say('Full text is off. Turn it on in Settings.');
-    if (/\b401\b/.test(message)) return say('Turn post text on again in Settings.');
+    if (/sign-in ended|not connected/.test(message)) return say('Full text is off. Turn it on in Settings.');
+    if (/\b401\b/.test(message)) return say('Turn full text on again in Settings.');
     if (/\b402\b/.test(message)) return say('Out of Firecrawl credits.');
     if (/\b429\b/.test(message)) return say('Firecrawl is busy. Try again soon.');
     if (/\b5\d\d\b/.test(message)) return say('Firecrawl is having trouble. Try again soon.');
     if (/\b403\b|terms|alexandria/i.test(message)) return say('Firecrawl needs setup. Check your Firecrawl dashboard.');
     if (/no post|\b404\b|not found/i.test(message)) return say("Couldn't get this post. It may be private or gone.");
-    return say('Firecrawl failed.');
+    return say("Firecrawl couldn't get this page. Try again.");
   }
   if (/OAuth2|not signed in|not granted|: 401/i.test(message)) return say("You're signed out of Google.", 'signin');
   if (/timeout|timed out/i.test(message)) return say('That took too long. Try again.');
@@ -95,7 +95,9 @@ export function friendly({message}) {
   if (/which account/.test(message)) return say("Couldn't read your Google account.");
   if (/Google Drive: 429|rate ?limit/i.test(message)) return say('Google Drive is busy. Try again soon.');
   const code = message.match(/^Google Drive: (\d{3})/)?.[1];
-  return say(code ? `Google Drive error (${code}).` : message);
+  if (code) return say(`Google Drive error (${code}).`);
+  // Only what was written to be read is shown as it is.
+  return say(/can't be saved|^Right-click|no longer on this device/.test(message) ? message : 'Something went wrong. Try again.');
 }
 
 export function unsavable(url) {

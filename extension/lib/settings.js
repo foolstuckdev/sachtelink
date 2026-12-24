@@ -59,7 +59,7 @@ export async function renderSettings() {
   el('export').disabled = !count();
   el('exportCount').textContent = String(count());
   await attempt('textState', () => {}, renderText);
-  await attempt('driveState', () => {}, renderDrive);
+  await attempt('where', () => {}, renderDrive);
 }
 
 export function wireSettings({signIn, signOut, count: saved}) {

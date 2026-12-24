@@ -48,15 +48,15 @@ test('says how the model download is going, and when it stalls', async () => {
 test('a browser or computer that cannot do it says why', async () => {
   const why = async (options) => summaryProblem(await summarize('t', options).catch((e) => e));
   assert.match((await why({api: undefined})).text, /Chrome 138/);
-  assert.match((await why({api: fake({availability: 'unavailable'}).api})).text, /22 GB/);
+  assert.match((await why({api: fake({availability: 'unavailable'}).api})).text, /22 GB free disk.*graphics memory or 16 GB/);
 });
 test('every failure has a short line, and a way on where there is one', () => {
   const say = (name) => summaryProblem(Object.assign(new Error('x'), {name}));
   assert.deepEqual(say('NetworkError'), {text: 'Download failed. Check your connection.', retry: true});
-  assert.deepEqual(say('NotAllowedError'), {text: 'Press Retry to start.', retry: true});
+  assert.deepEqual(say('NotAllowedError'), {text: 'Chrome needs a click to start the download.', retry: true});
   assert.deepEqual(say('NotSupportedError'), {text: "Can't summarize this language.", retry: false});
   assert.deepEqual(say('QuotaExceededError'), {text: 'Too long to summarize.', retry: false});
-  assert.deepEqual(say('UnknownError'), {text: 'Summarizer failed.', retry: true});
+  assert.deepEqual(say('UnknownError'), {text: "Couldn't summarize. Try again.", retry: true});
   assert.equal(say('AbortError'), undefined);
 });
 test('reads the article as plain words', () => {

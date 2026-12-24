@@ -237,7 +237,7 @@ async function start(choose) {
     return connectPosts();
   }});
   if (result === 'on') toast('Full text is on', undefined, undefined, 4000);
-  if (result === 'off') toast('Full text is off', 'Add text', showSettings, 8000);
+  if (result === 'off') toast('Full text is off', 'Turn on', showSettings, 8000);
 }
 
 const reading = readAloud({
@@ -341,16 +341,16 @@ function article(page) {
 async function fillPostText(box, save, url) {
   const {firecrawlAuth, firecrawlKey} = await chrome.storage.local.get(['firecrawlAuth', 'firecrawlKey']);
   if (!firecrawlAuth && !firecrawlKey) {
-    box.replaceChildren(dim('Link only.'), button('Turn on post text', showSettings));
+    box.replaceChildren(dim('Link only.'), button('Turn on full text', showSettings));
     return;
   }
   const again = () => { tried.delete(save.id); return fillPostText(box, save, url); };
   if (tried.has(save.id)) {
-    box.replaceChildren(dim("Couldn't fetch the post text."), button('Retry', again));
+    box.replaceChildren(dim("Couldn't get the full text."), button('Retry', again));
     return;
   }
   tried.add(save.id);
-  box.replaceChildren(dim('Getting post text…'));
+  box.replaceChildren(dim('Getting full text…'));
   try {
     let text;
     const fetched = await getPostText(url);
@@ -446,20 +446,20 @@ async function show(save) {
 
   const when = note.saved ? new Date(note.saved) : new Date(save.createdTime);
   const body = make('div');
+  // The speaker in the bar reads the article; the one on the summary reads the summary.
+  const speak = reading.supported ? tool(SPEAKER, 'Listen to article', (self) => reading.start(
+    [...el('note').querySelectorAll('blockquote, .page p, .page li, .page h3, .page h4')].filter((node) => !summary.box.contains(node)),
+    'article', self)) : undefined;
+  const speakSummary = reading.supported ? tool(SPEAKER, 'Listen to summary', (self) => reading.start(
+    [...summary.box.querySelectorAll('.page p, .page li')], 'summary', self)) : undefined;
   const summary = summaryBox({
-    id: save.id, make, button, article, keep: keepSummary,
+    id: save.id, make, button, article, listen: speakSummary, keep: keepSummary,
     toast: (text) => toast(text, undefined, undefined, 5000, 'error'),
     load: async () => parseNote(await readSave(save.id, deps)),
   });
-  // The summary if there is one, otherwise the article.
-  const spoken = () => {
-    const short = summary.box.querySelectorAll('.page p, .page li');
-    return short.length ? reading.start([...short], 'summary')
-      : reading.start([...el('note').querySelectorAll('blockquote, .page p, .page li, .page h3, .page h4')], 'article');
-  };
   bar.append(
     tool(SPARK, 'Summarize', () => summary.ask()),
-    ...(reading.supported ? [tool(SPEAKER, 'Listen', spoken)] : []),
+    ...(speak ? [speak] : []),
     writing,
     tool(DOWN, 'Export this save', (self) => busy(self, '', async () => {
       await keeper.flush();
@@ -569,7 +569,7 @@ chrome.storage.onChanged.addListener((changes) => {
   }
   if (!changes.state) return;
   const said = announcement(changes.state.oldValue, changes.state.newValue);
-  if (said?.settings) toast(said.text, 'Add text', showSettings, 6000);
+  if (said?.settings) toast(said.text, 'Turn on', showSettings, 6000);
   else if (said) toast(said.text, said.retry ? 'Retry' : undefined, said.retry ? async () => el('save').click() : undefined, said.retry ? undefined : 3000, said.retry ? 'error' : 'ok');
   attempt(changes.state.newValue?.status?.kind === 'saved' ? refresh : renderStatus);
 });

@@ -17,7 +17,7 @@ const STAGE = {
 export const cancelSummary = (id) => jobs.cancel(id);
 
 // `load` gives the saved note as it is now; `keep` stores a finished summary.
-export function summaryBox({id, make, button, article, load, keep, toast}) {
+export function summaryBox({id, make, button, article, listen, load, keep, toast}) {
   // Built once and updated in place, so focus stays put and changes are announced.
   const action = button('', () => (jobs.get(id) && !jobs.get(id).failed ? jobs.cancel(id) : run()));
   const status = make('p', {className: 'dim small', role: 'status'});
@@ -25,7 +25,7 @@ export function summaryBox({id, make, button, article, load, keep, toast}) {
   const retry = button('Retry', () => run());
   const body = make('div');
   const box = make('div', {className: 'summary', hidden: true},
-    make('div', {className: 'head'}, make('h3', {textContent: 'Summary'}), action), status, problem, retry, body);
+    make('div', {className: 'head'}, make('h3', {textContent: 'Summary'}), ...(listen ? [listen] : []), action), status, problem, retry, body);
   let stored = '';
   let shown = '';
   const latest = () => made.get(id) ?? stored;
@@ -39,8 +39,9 @@ export function summaryBox({id, make, button, article, load, keep, toast}) {
     const working = Boolean(job && !job.failed);
     const text = (working && job.text) || latest();
     box.hidden = !job && !latest();
-    action.textContent = working ? 'Cancel' : 'Redo';
+    action.textContent = working ? 'Cancel' : 'Summarize again';
     action.hidden = Boolean(job?.failed) || (!working && !latest());
+    if (listen) listen.hidden = working || !latest();
     set(status, working ? job.message ?? 'Getting ready…' : '');
     set(problem, job?.failed?.text ?? '');
     retry.hidden = !job?.failed?.retry;
@@ -84,20 +85,25 @@ export function summaryBox({id, make, button, article, load, keep, toast}) {
 // Reads the given elements aloud, marking the one being read.
 export function readAloud({bar, make, tool, icons, storage, toast}) {
   const synth = globalThis.speechSynthesis;
-  let elements = [], speaker, rate = 1, paused = false;
+  let elements = [], speaker, active, rate = 1, paused = false;
   const mark = (index) => {
     elements.forEach((node, i) => node.classList.toggle('reading', i === index));
-    elements[index]?.scrollIntoView({block: 'center', behavior: 'smooth'});
+    const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    elements[index]?.scrollIntoView({block: 'center', behavior: calm ? 'auto' : 'smooth'});
   };
   const close = () => {
     mark(-1);
+    if (active) active.ariaPressed = 'false';
+    active = undefined;
     bar.hidden = true;
     bar.replaceChildren();
   };
   const stop = () => speaker?.stop();
 
-  async function start(targets, what) {
-    if (!bar.hidden) return stop(); // The same button stops it.
+  async function start(targets, what, control) {
+    const same = active === control;
+    if (!bar.hidden) stop();
+    if (same) return; // The same button stops it.
     elements = targets.filter((node) => node.textContent.trim());
     if (!elements.length) return toast('Nothing to read');
     const voice = pickVoice(await voicesReady(synth), navigator.language);
@@ -115,6 +121,8 @@ export function readAloud({bar, make, tool, icons, storage, toast}) {
     });
     bar.replaceChildren(toggle, make('span', {className: 'dim', textContent: `Reading ${what}`}), speed, tool(icons.close, 'Stop reading', stop));
     bar.hidden = false;
+    active = control;
+    if (active) active.ariaPressed = 'true';
     speaker = player(synth, globalThis.SpeechSynthesisUtterance, {
       onAt: mark,
       onState: (state) => {
