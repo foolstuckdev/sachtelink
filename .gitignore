@@ -161,3 +161,6 @@ vite.config.ts.timestamp-*
 
 # Signing keys
 *.pem
+
+# Store package, built by store/package.sh
+store/*.zip
