@@ -1,0 +1,39 @@
+# Satchelink: design
+
+## Intent
+Save guides and posts while browsing, one deliberate click each, so they can later
+feed a local "brain" and a learning book. It is also a first project for learning
+how browser extensions work.
+
+## Goals
+- Right-click a link, a text selection or a page and choose "Send to Satchelink".
+  A toolbar button saves the current page.
+- Each save is one Markdown file (title, link, selected text, date) in a
+  `Satchelink` folder in Google Drive.
+- A save either succeeds visibly or says why it failed.
+
+## Non-goals (later)
+Other connectors, tags and notes, bulk import, search, publishing to the Chrome Web Store.
+
+## Anti-goals
+- No bulk or automatic collection from any site.
+- No code that reads or changes X's pages: only what Chrome hands over on a click.
+
+## Constraints
+- Chrome, on this Mac.
+- Drive access limited to files the extension creates (`drive.file` scope).
+- The user does a one-time Google Cloud OAuth client setup.
+- An extension cannot add to "Send to Your Device" or to sites' own share menus.
+
+## Approaches
+1. **Right-click menu and toolbar button** (chosen): the same on every site, user-initiated.
+2. **Button injected into each site's share menu:** feels native, breaks per site, reads pages.
+3. **Bulk export of X bookmarks and likes** (rejected): X's terms ban scraping and the
+   account risk was not wanted.
+
+## Decided
+Name: Satchelink. Destination: Google Drive. Location: `satchelink/` in this repo.
+On X, right-clicking a post's time gives that post's link.
+
+## Left to the builder
+File naming, code layout, tests, icons, error wording.
