@@ -34,6 +34,8 @@ SYNC
 No analytics. No advertisements. No Satchelink server.
 ```
 
+**Store icon:** `store/assets/store-icon-128.png`
+
 **Screenshots:** `store/assets/screenshot-1-list.png` to `screenshot-4-all.png`
 
 **Small promo image:** `store/assets/promo-440x280.png`
