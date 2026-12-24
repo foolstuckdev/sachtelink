@@ -6,6 +6,7 @@ import {drive, cached} from './lib/auth.js';
 import {isXPost} from './lib/xpost.js';
 import {site, dayLabel, timeLabel, meta, blocks, search, friendly, unsavable} from './lib/ui.js';
 import {autosave} from './lib/draft.js';
+import {renderSettings, wireSettings} from './lib/settings.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -187,6 +188,22 @@ async function refresh() {
   await renderStatus();
 }
 
+// Settings is a view of this panel, like reading a save.
+async function showSettings() {
+  if (open) await back();
+  el('browse').hidden = true;
+  el('prefs').hidden = false;
+  scrollTo(0, 0);
+  el('prefsTitle').focus();
+  await renderSettings();
+}
+
+function closeSettings() {
+  el('prefs').hidden = true;
+  el('browse').hidden = false;
+  el('settings').focus();
+}
+
 async function back() {
   const {autosave: saving, id, scroll} = open ?? {};
   open = undefined;
@@ -212,7 +229,7 @@ async function trash(save) {
 function pageSection(note) {
   if (!note.page) {
     const why = isXPost(note.url) ? 'Only the link was saved. To keep post text, turn it on in Settings, then save the post again.' : 'Only the link was saved. Open the page and press Save to add its text.';
-    return [make('p', {className: 'dim', textContent: why})];
+    return [make('p', {className: 'dim', textContent: why}), ...(isXPost(note.url) ? [button('Open Settings', showSettings)] : [])];
   }
   const box = make('div', {className: 'page short'});
   let list;
@@ -280,6 +297,7 @@ async function show(save) {
   );
   open = {autosave: keeper, id: save.id, scroll};
   el('browse').hidden = true;
+  el('prefs').hidden = true;
   el('note').hidden = false;
   scrollTo(0, 0);
   heading.focus();
@@ -298,11 +316,17 @@ el('export').addEventListener('click', (e) => attempt(() => busy(e.currentTarget
   download(`satchelink-export-${new Date().toISOString().slice(0, 10)}.md`, text);
   toast(`Exported ${saves.length} saves.`, undefined, undefined, 4000);
 })));
-el('settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
+el('settings').addEventListener('click', () => attempt(showSettings));
+el('prefsBack').addEventListener('click', closeSettings);
+wireSettings({onDriveConnected: refresh});
 el('search').addEventListener('input', renderList);
 
 document.addEventListener('keydown', (e) => {
   const typing = e.target.matches('input, textarea');
+  if (!el('prefs').hidden) {
+    if (e.key === 'Escape') closeSettings();
+    return;
+  }
   if (open) {
     if (e.key === 'Escape') attempt(back);
     else if ((e.metaKey || e.ctrlKey) && ['s', 'Enter'].includes(e.key)) { e.preventDefault(); open.autosave.flush(); }

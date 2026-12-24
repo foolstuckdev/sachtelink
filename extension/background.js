@@ -125,8 +125,7 @@ export function chromeDeps() {
 }
 
 if (globalThis.chrome) {
-  chrome.runtime.onInstalled.addListener(({reason}) => {
-    if (reason === 'install') chrome.runtime.openOptionsPage(); // Set up once, up front.
+  chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.create({id: 'send', title: 'Send to Satchelink', contexts: ['page', 'link', 'selection']});
   });
   chrome.contextMenus.onClicked.addListener((info, tab) => handle(info, tab, chromeDeps()));

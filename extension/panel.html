@@ -38,8 +38,8 @@
   #status:not(:empty) { margin-top: 6px; }
 
   #find { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 12px; }
-  input[type=search], textarea { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; }
-  input[type=search] { min-height: 32px; padding: 4px 10px; }
+  input[type=search], input[type=password], textarea { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; }
+  input[type=search], input[type=password] { min-height: 32px; padding: 4px 10px; }
   ::placeholder { color: var(--dim); }
   #count { margin: 6px 0 0; font-size: 12px; }
   ul { list-style: none; margin: 0; padding: 0; }
@@ -54,7 +54,9 @@
   .armed { color: var(--danger); border-color: var(--danger); white-space: nowrap; }
   .empty { padding: 12px; }
 
-  #note { padding: 0 12px 24px; }
+  #note, #prefs { padding: 0 12px 24px; }
+  summary { cursor: pointer; margin-top: 10px; min-height: 24px; }
+  #key { margin: 6px 0; }
   .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 0; display: flex; gap: 8px; }
   .bar .spacer { flex: 1; }
   h2 { font-size: 16px; line-height: 1.35; margin: 8px 0 2px; text-wrap: balance; overflow-wrap: anywhere; }
@@ -104,6 +106,24 @@
     <ul id="list"></ul>
   </section>
   <section id="note" hidden></section>
+  <section id="prefs" hidden aria-labelledby="prefsTitle">
+    <div class="bar"><button id="prefsBack">← Back</button></div>
+    <h2 id="prefsTitle" tabindex="-1">Settings</h2>
+    <h3>Where your saves go</h3>
+    <p class="dim">A Satchelink folder in your Google Drive.</p>
+    <p id="driveState" role="status"></p>
+    <button id="drive" class="primary" hidden>Connect Google Drive</button>
+    <h3>Text of X posts</h3>
+    <p class="dim">Saves a post's words along with its link. A service called Firecrawl fetches them: it gets the post's public link, and each post uses 1 of your Firecrawl credits.</p>
+    <p id="textState" role="status"></p>
+    <button id="on" class="primary" hidden>Turn on</button>
+    <button id="off" hidden>Turn off</button>
+    <details id="advanced">
+      <summary>Advanced: use an API key instead</summary>
+      <input id="key" type="password" placeholder="fc-…" autocomplete="off" aria-label="Firecrawl API key">
+      <button id="keep">Save key</button>
+    </details>
+  </section>
 </main>
 <div id="toast" role="status" hidden><span></span><button></button></div>
 <footer>

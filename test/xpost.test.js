@@ -69,8 +69,10 @@ test('without a connection the status points to Settings', async () => {
   await handle({pageUrl: 'https://x.com/a/status/1'}, {id: 1, title: 'T'}, d);
   assert.match(d.notes.at(-1).message, /turn on X post text in Settings/);
 });
-test('settings has its own page', async () => {
-  const {readFileSync} = await import('node:fs');
-  const m = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));
-  assert.equal(m.options_ui.page, 'settings.html');
+test('everything lives in the side panel: no other pages', async () => {
+  const {readFileSync, readdirSync} = await import('node:fs');
+  const root = new URL('../extension/', import.meta.url);
+  assert.deepEqual(readdirSync(root).filter((f) => f.endsWith('.html')), ['panel.html']);
+  assert.equal(JSON.parse(readFileSync(new URL('manifest.json', root))).options_ui, undefined);
+  assert.doesNotMatch(readFileSync(new URL('background.js', root), 'utf8') + readFileSync(new URL('panel.js', root), 'utf8'), /openOptionsPage/);
 });

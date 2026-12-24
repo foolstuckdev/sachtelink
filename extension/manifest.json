@@ -18,7 +18,6 @@
     "_execute_action": {"suggested_key": {"default": "Alt+Shift+L"}},
     "save-page": {"suggested_key": {"default": "Alt+Shift+S"}, "description": "Save this page to Satchelink"}
   },
-  "options_ui": {"page": "settings.html", "open_in_tab": true},
   "side_panel": {"default_path": "panel.html"},
   "icons": {"16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png"}
 }
