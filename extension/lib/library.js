@@ -59,3 +59,12 @@ export async function removeCopies(list, deps) {
   }
   return removed;
 }
+
+// For a post saved before its text could be fetched.
+export async function addPostText({id, url}, deps) {
+  const text = await deps.fetchPost(url);
+  if (text === undefined) throw new Error('Firecrawl is not connected.');
+  if (!text) throw new Error('Firecrawl returned no text for this post.');
+  // Read after fetching, so notes typed meanwhile are kept.
+  await updateSave(id, setPage(await readSave(id, deps), text), deps);
+}

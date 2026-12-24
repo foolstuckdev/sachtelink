@@ -1,9 +1,10 @@
 import {view} from './lib/state.js';
 import {listSaves, readSave, trashSave, restoreSave, updateSave} from './lib/drive.js';
-import {describe, exportAll, extraCopies, removeCopies} from './lib/library.js';
+import {describe, exportAll, extraCopies, removeCopies, addPostText} from './lib/library.js';
 import {parseNote, setNotes, sameLink, wantsPageText, cleanTitle} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
-import {isXPost} from './lib/xpost.js';
+import {isXPost, fetchPost} from './lib/xpost.js';
+import {withCredential} from './lib/firecrawl.js';
 import {site, dayLabel, timeLabel, meta, blocks, search, friendly, unsavable} from './lib/ui.js';
 import {autosave} from './lib/draft.js';
 import {renderSettings, wireSettings} from './lib/settings.js';
@@ -226,10 +227,33 @@ async function trash(save) {
   }, 8000);
 }
 
+const send = (...args) => fetch(...args);
+const firecrawlDeps = {storage: chrome.storage.local, fetch: send};
+const getPostText = (url) => withCredential(firecrawlDeps, (key) => fetchPost(url, key, send));
+
+// Fetches the text of an earlier save, without going back to the post.
+async function postTextOffer(save, note) {
+  const {firecrawlAuth, firecrawlKey} = await chrome.storage.local.get(['firecrawlAuth', 'firecrawlKey']);
+  if (!firecrawlAuth && !firecrawlKey) {
+    return [make('p', {className: 'dim', textContent: 'Only the link was saved. To keep post text, turn it on in Settings.'}), button('Open Settings', showSettings)];
+  }
+  const why = make('p', {className: 'dim', role: 'status', textContent: 'Only the link was saved. Getting the text uses 1 Firecrawl credit.'});
+  const get = make('button', {textContent: 'Get post text', className: 'primary'});
+  get.addEventListener('click', () => busy(get, 'Getting text…', async () => {
+    try {
+      await open?.autosave.flush();
+      await addPostText({id: save.id, url: note.url}, {...deps, fetchPost: getPostText});
+      await show(save);
+    } catch (error) {
+      why.textContent = error.message; // Said here, next to the button.
+    }
+  }));
+  return [why, get];
+}
+
 function pageSection(note) {
   if (!note.page) {
-    const why = isXPost(note.url) ? 'Only the link was saved. To keep post text, turn it on in Settings, then save the post again.' : 'Only the link was saved. Open the page and press Save to add its text.';
-    return [make('p', {className: 'dim', textContent: why}), ...(isXPost(note.url) ? [button('Open Settings', showSettings)] : [])];
+    return [make('p', {className: 'dim', textContent: 'Only the link was saved. Open the page and press Save to add its text.'})];
   }
   const box = make('div', {className: 'page short'});
   let list;
@@ -293,7 +317,7 @@ async function show(save) {
     notes,
     hint,
     ...(note.highlights.length ? [make('h3', {textContent: 'Highlights'}), ...note.highlights.map((text) => make('blockquote', {textContent: text}))] : []),
-    ...pageSection(note),
+    ...(!note.page && isXPost(note.url) ? await postTextOffer(save, note) : pageSection(note)),
   );
   open = {autosave: keeper, id: save.id, scroll};
   el('browse').hidden = true;
