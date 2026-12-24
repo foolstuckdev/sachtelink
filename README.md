@@ -37,3 +37,10 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 ## Tests
 
 `npm test` (Node 22 or newer, no dependencies).
+
+## In the panel
+
+- Search with `/`, move through saves with the arrow keys, `Esc` goes back.
+- Notes save as you type; a copy stays on this computer until Drive has it.
+- Deleting moves the file to Drive trash, with Undo.
+- Shortcuts: `Alt+Shift+L` opens the panel, `Alt+Shift+S` saves the page. Change them at `chrome://extensions/shortcuts`.

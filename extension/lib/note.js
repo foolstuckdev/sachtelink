@@ -110,11 +110,13 @@ export function parseNote(markdown) {
     try { return value.startsWith('"') ? JSON.parse(value) : value; } catch { return ''; }
   };
   const url = field('url');
+  const highlights = (body.match(/(?:^> .*\n?)+/gm) ?? []).map((block) => block.trimEnd().replace(/^> /gm, ''));
   return {
     title: field('title'),
     url: /^https?:\/\//.test(url) ? url : '',
     saved: field('saved'),
-    text: body.split('\n').filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join('\n'),
+    text: highlights.join('\n'),
+    highlights,
     page,
     notes,
   };

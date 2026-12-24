@@ -70,7 +70,7 @@ export async function listSaves(deps) {
     const query = new URLSearchParams({
       q: "mimeType='text/markdown' and trashed=false",
       orderBy: 'createdTime desc',
-      fields: 'nextPageToken,files(id,name,createdTime)',
+      fields: 'nextPageToken,files(id,name,createdTime,modifiedTime)',
       pageSize: '100',
       ...(pageToken && {pageToken}),
     });
@@ -85,13 +85,15 @@ export async function readSave(id, deps) {
   return (await api(deps)(`${FILES}/${encodeURIComponent(id)}?alt=media`)).text();
 }
 
-export async function trashSave(id, deps) {
+async function setTrashed(id, trashed, deps) {
   await api(deps)(`${FILES}/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({trashed: true}),
+    body: JSON.stringify({trashed}),
   });
 }
+export const trashSave = (id, deps) => setTrashed(id, true, deps);
+export const restoreSave = (id, deps) => setTrashed(id, false, deps);
 
 export async function updateSave(id, content, deps) {
   await api(deps)(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media`, {

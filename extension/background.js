@@ -9,7 +9,7 @@ import {saving, saved, failed} from './lib/state.js';
 export async function handle(info, tab, {save, readPage, fetchPost, progress, remember, notify, now}) {
   try {
     await progress();
-    await remember((state) => saving(state, 'Saving', Date.now()));
+    await remember((state) => saving(state, 'Saving', Date.now(), tab?.url));
     const item = buildItem({...info, tabTitle: tab?.title}, now());
     // X posts are looked up by their link. Elsewhere only the page you are on is read.
     let page = '';
@@ -25,12 +25,12 @@ export async function handle(info, tab, {save, readPage, fetchPost, progress, re
       page = await readPage(tab?.id);
     }
     const result = await save({name: fileName(item), content: setPage(toMarkdown(item), page), url: item.url, text: item.text, page});
-    await remember((state) => saved(state, {...item, title: item.title + missing}, result, Date.now()));
+    await remember((state) => saved(state, {...item, title: item.title + missing}, result, Date.now(), tab?.url));
     const what = !result?.existing ? item.title : `${result.updated ? 'Updated' : 'Already saved'}: ${item.title}`;
     await notify('Saved to Satchelink', what + missing);
   } catch (error) {
     console.warn('[satchelink] not saved:', error.message);
-    await remember((state) => failed(state, error.message, Date.now()));
+    await remember((state) => failed(state, error.message, Date.now(), tab?.url));
     await notify('Not saved', error.message);
   }
 }
@@ -130,6 +130,9 @@ if (globalThis.chrome) {
     chrome.contextMenus.create({id: 'send', title: 'Send to Satchelink', contexts: ['page', 'link', 'selection']});
   });
   chrome.contextMenus.onClicked.addListener((info, tab) => handle(info, tab, chromeDeps()));
+  chrome.commands.onCommand.addListener((command, tab) => {
+    if (command === 'save-page') handle({pageUrl: tab.url}, tab, chromeDeps());
+  });
   chrome.sidePanel.setPanelBehavior({openPanelOnActionClick: true});
   // The panel asks; the worker saves, so closing the panel does not stop it.
   chrome.runtime.onMessage.addListener(({type, tab}) => {

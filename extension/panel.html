@@ -1,39 +1,115 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Satchelink</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { margin: 0; padding: 14px; font: 13px/1.5 system-ui, sans-serif; }
-  button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #8886; background: none; color: inherit; cursor: pointer; }
-  button:disabled { opacity: .5; cursor: default; }
-  .primary { width: 100%; border: 0; background: #16875b; color: #fff; font-weight: 600; padding: 8px; }
-  p { margin: 8px 0; overflow-wrap: anywhere; }
-  h2 { font-size: 15px; margin: 12px 0 6px; overflow-wrap: anywhere; }
-  ul { list-style: none; padding: 0; margin: 8px 0; border-top: 1px solid #8884; }
-  li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #8884; }
-  li:hover, li:focus-within { background: #8881; }
-  .row { flex: 1; min-width: 0; text-align: left; border: 0; border-radius: 0; padding: 8px 4px; overflow-wrap: anywhere; }
-  .bin { opacity: 0; border: 0; white-space: nowrap; }
-  li:hover .bin, .bin:focus-visible { opacity: 1; }
-  small, .muted { display: block; opacity: .65; }
-  .page { max-height: 55vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #8884; border-radius: 6px; padding: 10px; }
-  blockquote { margin: 10px 0; padding-left: 10px; border-left: 3px solid #16875b; white-space: pre-wrap; }
-  a { color: inherit; overflow-wrap: anywhere; }
-  textarea { box-sizing: border-box; width: 100%; min-height: 160px; font: inherit; padding: 8px; border-radius: 6px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fff, #161817); --fg: light-dark(#17201c, #e8ebe9); --dim: light-dark(#55605a, #a3ada7);
+    --line: light-dark(#e2e6e3, #2d312f); --edge: light-dark(#848d88, #68706c); --hover: light-dark(#f1f4f2, #222624);
+    --accent: light-dark(#11734d, #6fd1a6); --fill: #11734d; --danger: light-dark(#b3261e, #ff9d94);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 13px/1.5 system-ui, sans-serif; caret-color: var(--accent); }
+  ::selection { background: var(--fill); color: #fff; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  main { flex: 1; }
+  button { font: inherit; min-height: 30px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--edge); background: none; color: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--hover); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.primary { border-color: var(--fill); background: var(--fill); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #0d5c3e; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  p { margin: 6px 0; overflow-wrap: anywhere; }
+  a { color: var(--accent); text-underline-offset: 2px; overflow-wrap: anywhere; display: inline-block; min-height: 24px; line-height: 24px; }
+  .dim { color: var(--dim); }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  #here { padding: 12px 12px 10px; border-bottom: 1px solid var(--line); }
+  .now { display: flex; align-items: center; gap: 10px; }
+  .now > div { flex: 1; min-width: 0; }
+  #pageTitle { margin: 0; font-weight: 600; }
+  #pageSite, #status { margin: 0; font-size: 12px; color: var(--dim); }
+  #save { flex: none; }
+  #save.done { border-color: transparent; background: none; color: var(--accent); opacity: 1; }
+  #status:not(:empty) { margin-top: 6px; }
+
+  #find { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 12px; }
+  input[type=search], textarea { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; }
+  input[type=search] { min-height: 32px; padding: 4px 10px; }
+  ::placeholder { color: var(--dim); }
+  #count { margin: 6px 0 0; font-size: 12px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .day { padding: 14px 12px 4px; font-size: 12px; font-weight: 600; color: var(--dim); }
+  li.save { position: relative; border-bottom: 1px solid var(--line); }
+  .row { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; padding: 8px 12px; }
+  .row:focus-visible { outline-offset: -2px; }
+  .row .name { display: block; overflow-wrap: anywhere; }
+  .row .meta { display: block; font-size: 12px; color: var(--dim); }
+  .bin { position: absolute; right: 8px; bottom: 6px; display: flex; align-items: center; justify-content: center; min-width: 30px; background: var(--bg) !important; opacity: 0; pointer-events: none; }
+  li.save:hover .bin, li.save:focus-within .bin { opacity: 1; pointer-events: auto; }
+  .armed { color: var(--danger); border-color: var(--danger); white-space: nowrap; }
+  .empty { padding: 12px; }
+
+  #note { padding: 0 12px 24px; }
+  .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 0; display: flex; gap: 8px; }
+  .bar .spacer { flex: 1; }
+  h2 { font-size: 16px; line-height: 1.35; margin: 8px 0 2px; text-wrap: balance; overflow-wrap: anywhere; }
+  h2:focus { outline: none; }
+  h3 { font-size: 13px; margin: 20px 0 6px; }
+  blockquote { margin: 0 0 8px; padding: 8px 10px; border-radius: 6px; background: var(--hover); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .page { overflow-wrap: anywhere; }
+  .page p, .page li { margin: 0 0 8px; white-space: pre-wrap; line-height: 1.6; }
+  .page h4 { margin: 14px 0 6px; font-size: 13px; }
+  .page.short { max-height: 9.6em; overflow: hidden; mask-image: linear-gradient(#000 60%, transparent); }
+  .page ul { list-style: disc; padding-left: 18px; }
+  textarea { min-height: 96px; padding: 8px; resize: vertical; }
+  .hint { margin: 4px 0 0; font-size: 12px; color: var(--dim); }
+
+  #toast { position: sticky; bottom: 46px; z-index: 2; margin: 8px 12px; padding: 8px 10px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--hover); }
+  #toast span { flex: 1; overflow-wrap: anywhere; }
+  footer { position: sticky; bottom: 0; display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg); }
+  #account { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--dim); }
+  .icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 6px; color: inherit; }
+  a.icon:hover { background: var(--hover); }
 </style>
-<button id="save" class="primary">Save this page</button>
-<p id="status" role="status"></p>
-<section id="browse">
-  <p id="count" class="muted">Loading…</p>
-  <button id="signin" hidden>Sign in to see your saves</button>
-  <ul id="list"></ul>
-  <div class="actions">
-    <button id="export" hidden>Export all</button>
+<h1 class="sr">Satchelink</h1>
+<header id="here">
+  <div class="now">
+    <div>
+      <p id="pageTitle" class="one">This page</p>
+      <p id="pageSite" class="one"></p>
+    </div>
+    <button id="save" class="primary" disabled>Save</button>
   </div>
-  <p><a id="folder" target="_blank" hidden>Open Drive folder ↗</a></p>
-  <small id="account"></small>
-  <p><button id="settings">⚙ Settings</button></p>
-</section>
-<section id="note" hidden></section>
+  <p id="status" role="status"></p>
+</header>
+<main>
+  <section id="browse">
+    <div id="find">
+      <input id="search" type="search" hidden placeholder="Search titles and links ( / )" aria-label="Search saves" autocomplete="off">
+      <p id="count" class="dim" role="status">Loading your saves…</p>
+    </div>
+    <div id="signedout" class="empty" hidden>
+      <p>You're signed out of Google. Sign in to see your saves.</p>
+      <button id="signin" class="primary">Sign in</button>
+    </div>
+    <div id="empty" class="empty" hidden>
+      <p><strong>Nothing saved yet.</strong></p>
+      <p class="dim">Press Save to keep this page. To keep a link or a highlighted passage, right-click it and choose Send to Satchelink.</p>
+    </div>
+    <ul id="list"></ul>
+  </section>
+  <section id="note" hidden></section>
+</main>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+<footer>
+  <p id="account" class="one"></p>
+  <a id="folder" class="icon" target="_blank" aria-label="Open Drive folder" title="Open Drive folder" hidden><svg viewBox="0 0 16 16"><path d="M1.75 4.25a1 1 0 0 1 1-1h3l1.5 1.75h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></a>
+  <button id="export" class="icon" aria-label="Export all saves" title="Export all saves" hidden><svg viewBox="0 0 16 16"><path d="M8 2v8M4.75 7 8 10.25 11.25 7M2.5 13.5h11"/></svg></button>
+  <button id="settings" class="icon" aria-label="Settings" title="Settings"><svg viewBox="0 0 16 16"><path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7"/><circle cx="10.75" cy="4.5" r="1.75"/><circle cx="5.25" cy="11.5" r="1.75"/></svg></button>
+</footer>
 <script type="module" src="panel.js"></script>

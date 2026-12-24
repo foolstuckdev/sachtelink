@@ -1,26 +1,29 @@
 import {parseNote, cleanTitle, sameLink, addText, setPage} from './note.js';
 import {listSaves, readSave, saveToDrive, updateSave, trashSave} from './drive.js';
 
-// Adds title and link to each file, reading a note only the first time it is seen.
+// Adds title, link and what was kept to each file, reading a note again only when it changed.
 export async function describe(files, cache, deps) {
   const list = [];
   for (const file of files) {
-    if (!cache[file.id]) {
+    if (!cache[file.id]?.has || cache[file.id].at !== file.modifiedTime) {
       try {
-        const {title, url} = parseNote(await readSave(file.id, deps));
-        cache[file.id] = {title, url};
+        const {title, url, page, text, notes} = parseNote(await readSave(file.id, deps));
+        cache[file.id] = {title, url, at: file.modifiedTime, has: {page: Boolean(page), highlights: Boolean(text), notes: Boolean(notes)}};
       } catch {
         // Listed by name now, and read again next time.
       }
     }
-    list.push({...file, title: cleanTitle(cache[file.id]?.title ?? '') || file.name, url: cache[file.id]?.url ?? ''});
+    list.push({...file, title: cleanTitle(cache[file.id]?.title ?? '') || file.name, url: cache[file.id]?.url ?? '', has: cache[file.id]?.has});
   }
   return list;
 }
 
-export async function exportAll(files, deps) {
+export async function exportAll(files, deps, onEach = () => {}) {
   const notes = [];
-  for (const file of files) notes.push((await readSave(file.id, deps)).trimEnd());
+  for (const file of files) {
+    notes.push((await readSave(file.id, deps)).trimEnd());
+    onEach(notes.length);
+  }
   return `${notes.join('\n\n')}\n`;
 }
 
