@@ -21,6 +21,8 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 
 - Toolbar button: opens a panel with **Save this page**, your last five saves, the account
   in use and a link to the Drive folder. Opening it saves nothing.
+- **See all**: a page to read each save, export one or all as Markdown, or move one to
+  Drive's trash (recoverable there for 30 days).
 - On X, right-click a post's **time** (for example "2h") to save that post.
 - On the button: … means saving, a green ✓ (for a few seconds) means saved, and a red !
   means not saved (hover for the reason).

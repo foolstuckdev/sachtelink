@@ -3,13 +3,14 @@ const FILES = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
 const FOLDER = 'application/vnd.google-apps.folder';
 
-export async function saveToDrive({name, content}, {getToken, dropToken, fetch}) {
-  let token = await getToken();
-
-  async function call(url, init = {}) {
+// Sends a request with the Google token, renewing it once if it has expired.
+function api({getToken, dropToken, fetch}) {
+  let token;
+  return async function request(url, init = {}) {
+    token ??= await getToken();
     for (let attempt = 1; ; attempt++) {
       const res = await fetch(url, {...init, signal: AbortSignal.timeout(30_000), headers: {...init.headers, Authorization: `Bearer ${token}`}});
-      if (res.ok) return res.json();
+      if (res.ok) return res;
       if (res.status === 401 && attempt === 1) {
         await dropToken(token);
         token = await getToken();
@@ -18,7 +19,12 @@ export async function saveToDrive({name, content}, {getToken, dropToken, fetch})
       const body = await res.json().catch(() => null);
       throw new Error(`Google Drive: ${res.status} ${body?.error?.message ?? res.statusText}`);
     }
-  }
+  };
+}
+
+export async function saveToDrive({name, content}, deps) {
+  const request = api(deps);
+  const call = async (url, init) => (await request(url, init)).json();
 
   const query = new URLSearchParams({
     q: `name='Satchelink' and mimeType='${FOLDER}' and trashed=false`,
@@ -53,4 +59,36 @@ export async function accountEmail({getToken, fetch}) {
   } catch {
     return undefined;
   }
+}
+
+// drive.file only ever shows this extension the files it created.
+export async function listSaves(deps) {
+  const request = api(deps);
+  const files = [];
+  let pageToken;
+  do {
+    const query = new URLSearchParams({
+      q: "mimeType='text/markdown' and trashed=false",
+      orderBy: 'createdTime desc',
+      fields: 'nextPageToken,files(id,name,createdTime)',
+      pageSize: '100',
+      ...(pageToken && {pageToken}),
+    });
+    const page = await (await request(`${FILES}?${query}`)).json();
+    files.push(...page.files);
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return files;
+}
+
+export async function readSave(id, deps) {
+  return (await api(deps)(`${FILES}/${encodeURIComponent(id)}?alt=media`)).text();
+}
+
+export async function trashSave(id, deps) {
+  await api(deps)(`${FILES}/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({trashed: true}),
+  });
 }

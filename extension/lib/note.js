@@ -45,3 +45,18 @@ saved: ${savedAt.toISOString()}
 <${url}>
 ${quote}`;
 }
+
+// Reads back what toMarkdown wrote. A file edited in Drive may be missing parts.
+export function parseNote(markdown) {
+  const field = (name) => {
+    const value = markdown.match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1] ?? '';
+    try { return value.startsWith('"') ? JSON.parse(value) : value; } catch { return ''; }
+  };
+  const url = field('url');
+  return {
+    title: field('title'),
+    url: /^https?:\/\//.test(url) ? url : '',
+    saved: field('saved'),
+    text: markdown.split(/\r?\n/).filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join('\n'),
+  };
+}
