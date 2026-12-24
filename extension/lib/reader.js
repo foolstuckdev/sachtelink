@@ -5,7 +5,7 @@ import {player, pickVoice, voicesReady} from './speech.js';
 const jobs = summaryJobs();
 const made = new Map(); // Finished here; a note opened meanwhile has not read it from the file.
 
-const STAGE = {
+export const STAGE = {
   start: () => 'Getting ready…',
   download: ({loaded}) => (loaded === undefined ? 'Getting the model ready… You can keep reading.'
     : loaded < 1 ? `Downloading model… ${Math.round(loaded * 100)}%. You can keep reading.` : 'Getting the model ready…'),

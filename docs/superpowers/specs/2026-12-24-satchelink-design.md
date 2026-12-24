@@ -70,3 +70,9 @@ the header. Delete is one click with Undo. Settings has Sign in / Sign out; sign
 - Every state has a line in the summary box: getting ready, downloading (with percentage), slow download, reading part N, summarizing, and each failure with Retry where retrying can help.
 - A job carries on if you open something else; closing the panel ends it.
 - Sync and Firecrawl failures are named in one short line, and saving never waits on either.
+
+## Questions (2026-12-25)
+
+- One article at a time, on-device (Prompt API). A fresh session per question: the whole article if it fits, else the opening and the best-matching parts, plus up to three earlier turns.
+- Not saved unless you press Add to note, which appends the question and answer under your notes.
+- Links and pictures are stripped from answers, so text in an article cannot make the panel call out.

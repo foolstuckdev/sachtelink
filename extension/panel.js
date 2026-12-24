@@ -13,6 +13,9 @@ import {autosave} from './lib/draft.js';
 import {renderSettings, wireSettings, postsOn, connectPosts} from './lib/settings.js';
 import {offerPosts} from './lib/onboard.js';
 import {summaryBox, readAloud, cancelSummary} from './lib/reader.js';
+import {questions} from './lib/chat.js';
+import {readable} from './lib/summary.js';
+import {addAnswer} from './lib/note.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -31,12 +34,14 @@ const SPEAKER = icon('M3 6h2.5L9 3v10L5.5 10H3zM11.5 5.5a3.5 3.5 0 010 5');
 const PAUSE = icon('M5.5 3.5v9M10.5 3.5v9');
 const PLAY = icon('M5 3.5l7.5 4.5L5 12.5z');
 const CLOSE = icon('M4 4l8 8M12 4l-8 8');
+const SEND = icon('M8 13V3.5M4 7l4-4 4 4');
 const ALERT = icon('M8 2.5l6 11H2zM8 6.5v3.2M8 11.7v.1');
 
 let saves = [];
 let loaded = false;
 let tab; // Kept up to date, so Save can ask for site access the moment it is clicked.
 let open; // The save being read: {autosave, id}.
+let chat; // Its question panel.
 let screen = 'library';
 let visit = 0; // Goes up on every move, so a slow load cannot paint over a newer screen.
 let place = {scroll: 0, id: ''}; // Where you were in the library.
@@ -263,6 +268,8 @@ function go(next) {
   el('note').hidden = next !== 'note';
   el('composer').hidden = true;
   el('composer').replaceChildren();
+  chat?.end();
+  chat = undefined;
   reading.stop();
   el('prefs').hidden = next !== 'settings';
   scrollTo(0, next === 'library' ? place.scroll : 0);
@@ -391,6 +398,7 @@ async function show(save) {
   const notes = make('textarea', {id: 'notes', rows: 2, value: draft ?? note.notes, placeholder: 'Add a note', ariaLabel: 'Your note'});
   // Closed, the note is read under the date; open, it is written at the bottom.
   const compose = (opened) => {
+    if (opened) chat?.close(); // One box at the bottom at a time.
     el('composer').hidden = !opened;
     writing.ariaExpanded = String(opened);
     paint();
@@ -445,6 +453,26 @@ async function show(save) {
   }};
   if (left !== undefined) attempt(() => chrome.storage.local.remove(keys.slice(1)));
 
+  const asking = button('Ask about this article…', () => chat.open(), 'ask');
+  asking.ariaExpanded = 'false';
+  chat = questions({
+    dock: el('chat'), make, button, tool, article, icons: {send: SEND, close: CLOSE},
+    load: async () => {
+      const latest = parseNote(await readSave(save.id, deps));
+      return readable([...latest.highlights, latest.page].join('\n\n'));
+    },
+    keep: async (question, reply) => {
+      await keeper.flush();
+      await inTurn(() => editSave(save.id, (content) => addAnswer(content, question, reply), deps));
+      await open?.pulled();
+      requestSync();
+    },
+    onOpen: (opened) => {
+      asking.ariaExpanded = String(opened);
+      if (opened) compose(false);
+      else asking.focus();
+    },
+  });
   const when = note.saved ? new Date(note.saved) : new Date(save.createdTime);
   const body = make('div');
   // The speaker in the bar reads the article; the one on the summary reads the summary.
@@ -475,6 +503,7 @@ async function show(save) {
       `${dayLabel(when)}, ${timeLabel(when)}`),
     said,
     summary.box,
+    asking,
     ...note.highlights.map((text) => make('blockquote', {textContent: text})),
     body,
   );

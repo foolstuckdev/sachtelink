@@ -85,6 +85,13 @@ export function setNotes(markdown, notes) {
   return join(body, page, notes.trim(), summary);
 }
 
+// A question and its answer, kept under what you have written.
+export function addAnswer(markdown, question, answer) {
+  const [, , notes] = split(markdown.replace(/\r\n/g, '\n'));
+  const block = `Q: ${question.replace(/\s+/g, ' ').trim()}\n${answer.replace(/^#+ +/gm, '').trim()}`;
+  return setNotes(markdown, notes.includes(block) ? notes : [notes, block].filter(Boolean).join('\n\n'));
+}
+
 export function setPage(markdown, text) {
   const [body, page, notes, summary] = split(markdown);
   const next = plain(text ?? '');

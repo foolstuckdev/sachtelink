@@ -130,6 +130,17 @@
   .summary .head button:not(.icon) { min-height: 24px; padding: 0 6px; border-color: transparent; color: var(--accent); }
   .summary .head .icon { height: 24px; min-height: 24px; }
   .summary .page > :last-child, .summary .page > :last-child > :last-child { margin-bottom: 0; }
+  .ask { display: block; width: 100%; margin: 0 0 14px; text-align: left; color: var(--dim); }
+  #chat { padding: 4px 12px 10px; border-top: 1px solid var(--line); background: var(--bg); }
+  #chat .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #chat .thread { max-height: 45vh; overflow-y: auto; }
+  #chat .turn { margin-bottom: 10px; }
+  #chat .asked { font-weight: 600; white-space: pre-wrap; }
+  #chat .turn button { min-height: 24px; padding: 0 6px; border-color: transparent; color: var(--accent); margin-left: -6px; }
+  #chat > button { margin: 0 6px 8px 0; }
+  #chat .hint { margin: 0 0 6px; }
+  #chat .entry { display: flex; align-items: flex-end; gap: 6px; }
+  #chat textarea { flex: 1; resize: none; min-height: 36px; max-height: 20vh; }
   .reading { background: var(--hover); box-shadow: 0 0 0 4px var(--hover); border-radius: 4px; }
   #player { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg); }
   #player[hidden] { display: none; }
@@ -227,6 +238,7 @@
 <div id="dock">
   <div id="toast" role="status" hidden><i></i><span></span><button></button></div>
   <div id="composer" hidden></div>
+  <div id="chat" hidden></div>
   <div id="player" hidden></div>
 </div>
 <script type="module" src="panel.js"></script>

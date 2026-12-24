@@ -54,7 +54,8 @@ Both use what is built into Chrome and your computer: no key, no cost, nothing s
 
 - **Summarize** uses Chrome's on-device model (**On-device AI** must be on at `chrome://settings/ai`; if it still won't run, `chrome://on-device-internals` says why). It needs Chrome 138+ on a computer, 22 GB of free disk, and more than 4 GB of graphics memory or 16 GB of RAM. The first use downloads the model; you can keep reading meanwhile. The summary is saved in the file.
 - **Listen**: the speaker at the top reads the article, the one on the summary reads the summary. On-device voices only.
-- Summaries are written in English. Chrome handles English, Japanese, Spanish, German and French text.
+- **Ask about this article** answers questions with the same model (Chrome's Prompt API), from that article only. A long article is cut down to the parts matching your question. The talk is gone when you leave the save; **Add to note** keeps an answer.
+- Summaries and answers are written in English. Chrome handles English, Japanese, Spanish, German and French text.
 
 ## Where saves live
 
