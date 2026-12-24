@@ -1,4 +1,4 @@
-// Google sign-in for the panel and the list page. Quiet unless asked to prompt.
+// Google sign-in for the worker and the panel. Quiet unless asked to prompt.
 export const drive = (interactive) => ({
   getToken: async () => (await chrome.identity.getAuthToken({interactive})).token,
   dropToken: (token) => chrome.identity.removeCachedAuthToken({token}),

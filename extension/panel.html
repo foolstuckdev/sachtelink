@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Satchelink</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 14px; font: 13px/1.5 system-ui, sans-serif; }
+  button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #8886; background: none; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .primary { width: 100%; border: 0; background: #16875b; color: #fff; font-weight: 600; padding: 8px; }
+  p { margin: 8px 0; overflow-wrap: anywhere; }
+  h2 { font-size: 15px; margin: 12px 0 6px; overflow-wrap: anywhere; }
+  ul { list-style: none; padding: 0; margin: 8px 0; border-top: 1px solid #8884; }
+  li button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #8884; border-radius: 0; padding: 8px 4px; }
+  small, .muted { display: block; opacity: .65; }
+  blockquote { margin: 10px 0; padding-left: 10px; border-left: 3px solid #16875b; white-space: pre-wrap; }
+  a { color: inherit; overflow-wrap: anywhere; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 160px; font: inherit; padding: 8px; border-radius: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+</style>
+<button id="save" class="primary">Save this page</button>
+<p id="status" role="status"></p>
+<section id="browse">
+  <p id="count" class="muted">Loading…</p>
+  <button id="signin" hidden>Sign in to see your saves</button>
+  <ul id="list"></ul>
+  <div class="actions">
+    <button id="export" hidden>Export all</button>
+    <button id="tidy" hidden></button>
+  </div>
+  <p><a id="folder" target="_blank" hidden>Open Drive folder ↗</a></p>
+  <small id="account"></small>
+</section>
+<section id="note" hidden></section>
+<script type="module" src="panel.js"></script>

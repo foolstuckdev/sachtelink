@@ -16,7 +16,7 @@ export function saved(state, {title, url}, {folderId, email} = {}, at) {
 }
 
 export function view({status, recent = []}, tabUrl, now) {
-  const button = recent.some((r) => r.url === tabUrl) ? 'Save again' : 'Save this page';
+  const button = recent.some((r) => r.url === tabUrl) ? 'Update saved note' : 'Save this page';
   if (!status) return {status: '', busy: false, button};
   const {kind, text, at} = status;
   if (kind === 'failed') return {status: `Not saved: ${text}`, busy: false, button};

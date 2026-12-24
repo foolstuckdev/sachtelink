@@ -19,7 +19,7 @@ export function buildItem({linkUrl, pageUrl, selectionText, tabTitle}, now) {
   if (!linkUrl && X_HOST.test(url.hostname) && !X_SINGLE.test(url.pathname)) {
     throw new Error("That page is not a single post. Right-click the post's time to save that post.");
   }
-  const title = (linkUrl ? linkTitle(url) : tabTitle?.trim()) || linkTitle(url);
+  const title = (linkUrl ? linkTitle(url) : cleanTitle(tabTitle ?? '')) || linkTitle(url);
   return {url: url.href, title, text: selectionText?.trim() ?? '', savedAt: now};
 }
 
@@ -33,7 +33,7 @@ export function fileName({title, savedAt}) {
 
 export function toMarkdown({url, title, text, savedAt}) {
   const heading = title.replace(/\s+/g, ' ');
-  const quote = text ? `\n${text.split(/\r?\n/).map((line) => `> ${line}`).join('\n')}\n` : '';
+  const quoted = text ? `\n${quote(text)}\n` : '';
   return `---
 title: ${JSON.stringify(title)}
 url: ${JSON.stringify(url)}
@@ -43,13 +43,47 @@ saved: ${savedAt.toISOString()}
 # ${heading}
 
 <${url}>
-${quote}`;
+${quoted}`;
+}
+
+// Drops the unread count and X's wrapping from a tab title.
+export function cleanTitle(title) {
+  return title.trim().replace(/^\(\d+\+?\) /, '').replace(/ \/ X$/, '').replace(/^(.+?) on X: "([\s\S]*)"$/, '$1: $2');
+}
+
+export function sameLink(a, b) {
+  const key = (link) => {
+    if (!URL.canParse(link)) return '';
+    const url = new URL(link);
+    return X_HOST.test(url.hostname) ? url.pathname : url.href;
+  };
+  return key(a) !== '' && key(a) === key(b);
+}
+
+// Your own notes sit under this heading, after everything the extension wrote.
+const NOTES = '\n## Notes\n';
+function split(markdown) {
+  const at = markdown.indexOf(NOTES);
+  return at < 0 ? [markdown, ''] : [markdown.slice(0, at), markdown.slice(at + NOTES.length).trim()];
+}
+const join = (body, notes) => `${body.trimEnd()}\n${notes ? `${NOTES}\n${notes}\n` : ''}`;
+const quote = (text) => text.split(/\r?\n/).map((line) => `> ${line}`).join('\n');
+
+export function setNotes(markdown, notes) {
+  return join(split(markdown)[0], notes.trim());
+}
+
+export function addText(markdown, text) {
+  const [body, notes] = split(markdown);
+  if (!text || body.includes(quote(text))) return markdown;
+  return join(`${body.trimEnd()}\n\n${quote(text)}`, notes);
 }
 
 // Reads back what toMarkdown wrote. A file edited in Drive may be missing parts.
 export function parseNote(markdown) {
+  const [body, notes] = split(markdown.replace(/\r\n/g, '\n'));
   const field = (name) => {
-    const value = markdown.match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1] ?? '';
+    const value = body.match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1] ?? '';
     try { return value.startsWith('"') ? JSON.parse(value) : value; } catch { return ''; }
   };
   const url = field('url');
@@ -57,6 +91,7 @@ export function parseNote(markdown) {
     title: field('title'),
     url: /^https?:\/\//.test(url) ? url : '',
     saved: field('saved'),
-    text: markdown.split(/\r?\n/).filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join('\n'),
+    text: body.split('\n').filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join('\n'),
+    notes,
   };
 }

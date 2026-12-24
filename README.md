@@ -19,10 +19,12 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 
 ## Using it
 
-- Toolbar button: opens a panel with **Save this page**, your last five saves, the account
-  in use and a link to the Drive folder. Opening it saves nothing.
-- **See all**: a page to read each save, export one or all as Markdown, or move one to
-  Drive's trash (recoverable there for 30 days).
+- Toolbar button: opens the side panel. **Save this page** saves the tab you are on.
+  Click a save to read it, paste your own notes under it, export it or move it to Drive's
+  trash (recoverable there for 30 days).
+- One note per link: saving it again adds any newly highlighted text.
+- Chrome calls the `tabs` permission "Read your browsing history". The extension reads only
+  the current tab's address and title, to save it or mark it as already saved.
 - On X, right-click a post's **time** (for example "2h") to save that post.
 - On the button: … means saving, a green ✓ (for a few seconds) means saved, and a red !
   means not saved (hover for the reason).

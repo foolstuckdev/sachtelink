@@ -1,5 +1,7 @@
 import {buildItem, fileName, toMarkdown} from './lib/note.js';
-import {saveToDrive, accountEmail} from './lib/drive.js';
+import {accountEmail} from './lib/drive.js';
+import {saveNote} from './lib/library.js';
+import {cached} from './lib/auth.js';
 import {saving, saved, failed} from './lib/state.js';
 
 export async function handle(info, tab, {save, progress, remember, notify, now}) {
@@ -7,9 +9,9 @@ export async function handle(info, tab, {save, progress, remember, notify, now})
     await progress();
     await remember((state) => saving(state, 'Saving', Date.now()));
     const item = buildItem({...info, tabTitle: tab?.title}, now());
-    const result = await save({name: fileName(item), content: toMarkdown(item)});
+    const result = await save({name: fileName(item), content: toMarkdown(item), url: item.url, text: item.text});
     await remember((state) => saved(state, item, result, Date.now()));
-    await notify('Saved to Satchelink', item.title);
+    await notify('Saved to Satchelink', result?.existing ? `Already saved: ${item.title}` : item.title);
   } catch (error) {
     console.warn('[satchelink] not saved:', error.message);
     await remember((state) => failed(state, error.message, Date.now()));
@@ -33,6 +35,10 @@ function remember(change) {
   return queue;
 }
 
+// One save at a time, or two quick clicks would both find no copy and make two.
+let saves = Promise.resolve();
+const inTurn = (work) => (saves = saves.catch(() => {}).then(work));
+
 export function chromeDeps() {
   return {
     now: () => new Date(),
@@ -43,7 +49,7 @@ export function chromeDeps() {
       chrome.action.setTitle({title: 'Satchelink: saving'});
     },
     remember,
-    save: async (file) => {
+    save: (file) => inTurn(async () => {
       const drive = {
         getToken: async () => {
           step('asking Chrome to sign in to Google');
@@ -62,9 +68,9 @@ export function chromeDeps() {
           return response;
         },
       };
-      const result = await saveToDrive(file, drive);
+      const result = await cached((titles) => saveNote(file, titles, drive));
       return {...result, email: await accountEmail(drive)};
-    },
+    }),
     // The badge shows the result even when macOS notifications are off for Chrome.
     notify: async (title, message) => {
       const saved = title.startsWith('Saved');
@@ -83,6 +89,7 @@ if (globalThis.chrome) {
     chrome.contextMenus.create({id: 'send', title: 'Send to Satchelink', contexts: ['page', 'link', 'selection']});
   });
   chrome.contextMenus.onClicked.addListener((info, tab) => handle(info, tab, chromeDeps()));
+  chrome.sidePanel.setPanelBehavior({openPanelOnActionClick: true});
   // The panel asks; the worker saves, so closing the panel does not stop it.
   chrome.runtime.onMessage.addListener(({type, tab}) => {
     if (type === 'save') handle({pageUrl: tab.url}, tab, chromeDeps());

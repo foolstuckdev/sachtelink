@@ -92,3 +92,11 @@ export async function trashSave(id, deps) {
     body: JSON.stringify({trashed: true}),
   });
 }
+
+export async function updateSave(id, content, deps) {
+  await api(deps)(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'text/markdown; charset=UTF-8'},
+    body: content,
+  });
+}

@@ -28,11 +28,12 @@ test('save failure is reported', async () => {
 });
 test('manifest asks for no more than needed', () => {
   const m = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));
-  assert.deepEqual(m.permissions, ['contextMenus', 'activeTab', 'identity', 'notifications', 'storage']);
+  assert.deepEqual(m.permissions, ['contextMenus', 'identity', 'notifications', 'storage', 'sidePanel', 'tabs']);
   assert.deepEqual(m.host_permissions, ['https://www.googleapis.com/*']);
   assert.deepEqual(m.oauth2.scopes, ['https://www.googleapis.com/auth/drive.file']);
   assert.equal(m.content_scripts, undefined);
-  assert.equal(m.action.default_popup, 'popup.html');
+  assert.equal(m.action.default_popup, undefined);
+  assert.equal(m.side_panel.default_path, 'panel.html');
 });
 test('the badge shows progress, then a tick that clears itself', async (t) => {
   t.mock.timers.enable({apis: ['setTimeout']});
@@ -55,7 +56,7 @@ test('each step is logged, without the token', async (t) => {
   const lines = [];
   t.mock.method(console, 'log', (...a) => lines.push(a.join(' ')));
   t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(
-    String(url).includes('upload') ? {id: 'f'} : {files: [{id: 'd'}]})));
+    String(url).includes('upload') ? {id: 'f'} : {files: String(url).includes('folder') ? [{id: 'd'}] : []})));
   globalThis.chrome = {
     action: {setTitle() {}},
     storage: {local: {get: async () => ({}), set: async () => {}}},
@@ -75,4 +76,10 @@ test('the panel is told how each save ended', async () => {
   const bad = deps(async () => { throw new Error('offline'); });
   await handle({pageUrl: 'https://a.dev/'}, {title: 'Guide'}, bad);
   assert.equal(bad.changes.at(-1).status.kind, 'failed');
+});
+test('saving a link a second time says so', async () => {
+  const d = deps();
+  d.save = async () => ({id: '1', existing: true});
+  await handle({pageUrl: 'https://a.dev/'}, {title: 'Guide'}, d);
+  assert.equal(d.notes.at(-1).message, 'Already saved: Guide');
 });

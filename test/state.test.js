@@ -14,7 +14,7 @@ test('a later save without an email keeps the known one', () => {
 });
 test('a page already saved offers to save again', () => {
   const s = saved({}, item(1), {folderId: 'd'}, 1000);
-  assert.equal(view(s, 'https://a.dev/1', 2000).button, 'Save again');
+  assert.equal(view(s, 'https://a.dev/1', 2000).button, 'Update saved note');
   assert.equal(view(s, 'https://a.dev/9', 2000).button, 'Save this page');
 });
 test('status says what happened', () => {
