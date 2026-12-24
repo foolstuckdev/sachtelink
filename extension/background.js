@@ -8,6 +8,7 @@ import {homeOf} from './lib/home.js';
 import {deviceStore, deviceTable} from './lib/local.js';
 import {sync} from './lib/sync.js';
 import {saving, saved, failed} from './lib/state.js';
+import {friendly} from './lib/ui.js';
 
 export async function handle(info, tab, {save, readPage, fetchPost, forget, progress, remember, notify, now}) {
   try {
@@ -20,9 +21,9 @@ export async function handle(info, tab, {save, readPage, fetchPost, forget, prog
     if (isXPost(item.url)) {
       try {
         page = await fetchPost(item.url);
-        if (page === undefined) missing = ' (link only: turn on X post text in Settings)';
+        if (page === undefined) missing = ' (link only: turn on post text in Settings)';
       } catch (error) {
-        missing = ` (without text: ${error.message})`; // The link is still saved.
+        missing = ` (link only. ${friendly(error).text})`; // The link is still saved.
       }
     } else if (!info.linkUrl && wantsPageText(item.url)) {
       page = await readPage(tab?.id);
@@ -35,7 +36,7 @@ export async function handle(info, tab, {save, readPage, fetchPost, forget, prog
   } catch (error) {
     console.warn('[satchelink] not saved:', error.message);
     await remember((state) => failed(state, error.message, Date.now(), tab?.url));
-    await notify('Not saved', error.message);
+    await notify('Not saved', friendly(error).text);
   }
 }
 

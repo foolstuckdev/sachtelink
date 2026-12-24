@@ -62,12 +62,12 @@ test('a failed lookup still saves the link and says so', async () => {
   await handle({pageUrl: 'https://x.com/a/status/1'}, {id: 1, title: 'T'}, d);
   assert.equal(d.saved.length, 1);
   assert.equal(d.notes.at(-1).title, 'Saved to Satchelink');
-  assert.match(d.notes.at(-1).message, /without text.*402/);
+  assert.match(d.notes.at(-1).message, /\(link only\. Out of Firecrawl credits\.\)/);
 });
 test('without a connection the status points to Settings', async () => {
   const d = deps(() => undefined);
   await handle({pageUrl: 'https://x.com/a/status/1'}, {id: 1, title: 'T'}, d);
-  assert.match(d.notes.at(-1).message, /turn on X post text in Settings/);
+  assert.match(d.notes.at(-1).message, /link only: turn on post text in Settings/);
 });
 test('everything lives in the side panel: no other pages', async () => {
   const {readFileSync, readdirSync} = await import('node:fs');

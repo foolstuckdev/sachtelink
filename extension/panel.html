@@ -51,7 +51,10 @@
   .bin { position: absolute; right: 8px; bottom: 6px; background: var(--bg) !important; opacity: 0; pointer-events: none; }
   li.save:hover .bin, li.save:focus-within .bin { opacity: 1; pointer-events: auto; }
   .bin:hover { color: var(--danger); }
-  .empty { padding: 12px; }
+  .empty { padding: 16px 12px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 12px 0 0; }
+  dt { color: var(--dim); }
+  dd { margin: 0; }
 
   #note, #prefs, #welcome { padding: 0 12px 24px; }
   #welcome { padding: 48px 20px 24px; }
@@ -107,6 +110,8 @@
   #toast { position: sticky; bottom: 12px; z-index: 2; margin: 8px 12px 12px; padding: 6px 6px 6px 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--hover); }
   #toast span { flex: 1; overflow-wrap: anywhere; }
   #toast button { border-color: transparent; color: var(--accent); font-weight: 600; }
+  #toast i { display: flex; color: var(--accent); }
+  #toast.error i { color: var(--danger); }
   .icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-color: transparent; }
 </style>
 <h1 class="sr">Satchelink</h1>
@@ -123,31 +128,35 @@
 <main>
   <section id="welcome" hidden aria-labelledby="welcomeTitle">
     <img src="icons/128.png" alt="" width="48" height="48">
-    <h2 id="welcomeTitle" tabindex="-1">Keep what you want to read again</h2>
-    <p class="dim">Save pages, links and highlights in one click.</p>
+    <h2 id="welcomeTitle" tabindex="-1">Keep what you read</h2>
+    <p class="dim">Pages, links and highlights.</p>
     <button class="primary wide" id="chooseDrive">Sign in with Google</button>
-    <p class="dim small">Your saves go to your Drive, on all your devices.</p>
+    <p class="dim small">Synced to your Google Drive.</p>
     <button class="wide" id="chooseLocal">Use without signing in</button>
-    <p class="dim small">Saves stay on this device.</p>
+    <p class="dim small">Stays on this device.</p>
     <p id="welcomeState" class="dim" role="status"></p>
   </section>
   <section id="browse">
     <div id="ask" hidden role="group" aria-labelledby="askText">
       <p id="askText"></p>
       <button id="askKeep">Keep in Drive</button>
-      <button id="askDelete">Delete from Drive too</button>
+      <button id="askDelete">Delete in Drive</button>
     </div>
     <div id="banner" hidden>
       <button id="bannerGo">Saved on this device only. <strong>Take it everywhere →</strong></button>
       <button id="bannerClose" class="icon" aria-label="Dismiss"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <div id="find">
-      <input id="search" type="search" hidden placeholder="Search titles and links ( / )" aria-label="Search saves" autocomplete="off">
+      <input id="search" type="search" hidden placeholder="Search ( / )" aria-label="Search saves" autocomplete="off">
       <p id="count" class="dim" role="status">Loading your saves…</p>
     </div>
     <div id="empty" class="empty" hidden>
-      <p><strong>Nothing saved yet.</strong></p>
-      <p class="dim">Press Save to keep this page. To keep a link or a highlighted passage, right-click it and choose Send to Satchelink.</p>
+      <p><strong>No saves yet</strong></p>
+      <dl>
+        <dt>Page</dt><dd>Save<span id="shortcut"></span></dd>
+        <dt>Link</dt><dd>Right-click it</dd>
+        <dt>Highlight</dt><dd>Select, then right-click</dd>
+      </dl>
     </div>
     <ul id="list"></ul>
   </section>
@@ -168,13 +177,13 @@
     <h3>X posts</h3>
     <div class="group">
       <label class="item">
-        <span>Fetch the post's text<span class="dim small">Firecrawl reads it from the post's public link. 1 credit per post.</span></span>
+        <span>Fetch the post's text<span class="dim small">Via Firecrawl. 1 credit per post.</span></span>
         <input id="posts" type="checkbox" role="switch">
       </label>
     </div>
     <p id="textState" class="dim small" role="status"></p>
     <details id="advanced">
-      <summary>Use an API key instead</summary>
+      <summary>Use an API key</summary>
       <input id="key" type="password" placeholder="fc-…" autocomplete="off" aria-label="Firecrawl API key">
       <button id="keep">Save key</button>
     </details>
@@ -185,5 +194,5 @@
     </div>
   </section>
 </main>
-<div id="toast" role="status" hidden><span></span><button></button></div>
+<div id="toast" role="status" hidden><i></i><span></span><button></button></div>
 <script type="module" src="panel.js"></script>

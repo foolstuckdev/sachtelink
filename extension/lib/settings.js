@@ -14,7 +14,7 @@ async function renderDrive() {
   const email = connected ? await accountEmail(drive(false)) : undefined;
   el('who').textContent = !synced ? 'Not signed in' : connected ? email ?? 'Google Drive' : 'Signed out of Google';
   el('where').textContent = !synced ? 'Saves stay on this device.'
-    : connected ? 'Synced to Google Drive.' : 'Saves wait here until you sign in.';
+    : connected ? 'Synced to Google Drive.' : 'Sign in to resume sync.';
   el('drive').hidden = connected;
   el('out').hidden = !synced;
   el('folder').hidden = !synced || !state?.folderId;
@@ -52,7 +52,7 @@ export function wireSettings({signIn, signOut, count: saved}) {
     el('posts').disabled = true;
     await attempt('textState', () => {
       if (!on) return disconnect(firecrawl);
-      el('textState').textContent = 'Waiting for your approval in the sign-in window…';
+      el('textState').textContent = 'Approve in the new window…';
       return connect({
         ...firecrawl,
         redirectUri: chrome.identity.getRedirectURL(),

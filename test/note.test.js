@@ -15,7 +15,7 @@ test('X list pages are refused', () => {
 });
 test('non-web addresses are refused', () => {
   for (const u of ['chrome://extensions','file:///etc/hosts',undefined])
-    assert.throws(() => buildItem({pageUrl:u}, now), /web page/);
+    assert.throws(() => buildItem({pageUrl:u}, now), /can't be saved/);
 });
 test('file name is safe and short', () => {
   const n = fileName(buildItem({pageUrl:'https://a.dev/', tabTitle:'Train a VAD / on Mac\n🎤 '.repeat(20)}, now));

@@ -4,7 +4,7 @@ const X_SINGLE = /^\/[^/]+\/(status|article)\/\d+/;
 
 function webUrl(address) {
   const url = URL.canParse(address) ? new URL(address) : null;
-  if (!url || !['http:', 'https:'].includes(url.protocol)) throw new Error('Only a web page or link can be saved.');
+  if (!url || !['http:', 'https:'].includes(url.protocol)) throw new Error("This page can't be saved.");
   return url;
 }
 
@@ -17,7 +17,7 @@ function linkTitle(url) {
 export function buildItem({linkUrl, pageUrl, selectionText, tabTitle}, now) {
   const url = webUrl(linkUrl || pageUrl);
   if (!linkUrl && X_HOST.test(url.hostname) && !X_SINGLE.test(url.pathname)) {
-    throw new Error("That page is not a single post. Right-click the post's time to save that post.");
+    throw new Error("Right-click a post's time to save it.");
   }
   const title = (linkUrl ? linkTitle(url) : cleanTitle(tabTitle ?? '')) || linkTitle(url);
   return {url: url.href, title, text: selectionText?.trim() ?? '', savedAt: now};

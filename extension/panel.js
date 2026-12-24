@@ -23,6 +23,7 @@ const BIN = icon('M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4');
 const BACK = icon('M10 3L5 8l5 5');
 const DOWN = icon('M8 2.5v7.5M4.5 7L8 10.5 11.5 7M3 13.5h10');
 const CHECK = icon('M3 8.5l3.5 3.5L13 4.5');
+const ALERT = icon('M8 2.5l6 11H2zM8 6.5v3.2M8 11.7v.1');
 
 let saves = [];
 let loaded = false;
@@ -42,9 +43,11 @@ const requestSync = () => { if (home === 'drive') chrome.runtime.sendMessage({ty
 
 // One message at the bottom, always on screen, with the way out of it.
 let toastTimer;
-function toast(text, label, action, lasts) {
+function toast(text, label, action, lasts, tone = 'ok') {
   const box = el('toast');
-  const [words, button] = box.children;
+  const [mark, words, button] = box.children;
+  box.className = tone;
+  mark.innerHTML = tone === 'error' ? ALERT : CHECK; // Fixed markup from this file only.
   clearTimeout(toastTimer);
   words.textContent = text;
   button.textContent = label ?? 'Dismiss';
@@ -77,8 +80,8 @@ async function attempt(work) {
     await work();
   } catch (error) {
     const {text, action} = friendly(error);
-    if (action === 'signin') toast(text, 'Sign in', signIn);
-    else toast(text, 'Try again', work);
+    if (action === 'signin') toast(text, 'Sign in', signIn, undefined, 'error');
+    else toast(text, 'Retry', work, undefined, 'error');
   }
 }
 
@@ -134,7 +137,7 @@ async function renderStatus() {
   el('save').disabled = !loaded || saving || Boolean(reason);
   clearTimeout(fade);
   if (saving) fade = setTimeout(() => attempt(renderStatus), 125_000);
-  if (status.startsWith('The last save')) toast(status);
+  if (status.startsWith('The last save')) toast("The last save didn't finish", undefined, undefined, undefined, 'error');
 }
 
 function row(save) {
@@ -159,7 +162,7 @@ function renderList() {
   el('list').replaceChildren(...items);
   if (focused) el('list').querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({preventScroll: true});
   el('count').textContent = !saves.length ? '' : el('search').value.trim()
-    ? (found.length ? `${found.length} of ${saves.length}` : `No save matches "${el('search').value.trim()}".`)
+    ? (found.length ? `${found.length} of ${saves.length}` : `No matches for "${el('search').value.trim()}"`)
     : `${saves.length} saved`;
   el('empty').hidden = saves.length > 0;
   el('search').hidden = saves.length < 6; // Nothing to search through yet.
@@ -175,11 +178,11 @@ async function renderBanner() {
   el('banner').hidden = !stuck && !offer;
   const held = home === 'drive' ? await deps.local.held() : 0;
   el('ask').hidden = !held;
-  el('askText').textContent = `You deleted ${held} ${held === 1 ? 'save' : 'saves'} while sync was off.`;
+  el('askText').textContent = `Deleted ${held} ${held === 1 ? 'save' : 'saves'} while signed out.`;
   el('bannerClose').hidden = Boolean(stuck);
   if (stuck) {
     const {text, action} = friendly(new Error(sync.error));
-    el('bannerGo').replaceChildren(`${text} Saved here, not yet in Drive. `, make('strong', {textContent: action === 'signin' ? 'Sign in →' : 'Try again →'}));
+    el('bannerGo').replaceChildren(`${text} Changes are waiting. `, make('strong', {textContent: action === 'signin' ? 'Sign in →' : 'Retry →'}));
   } else {
     el('bannerGo').replaceChildren('Saved on this device only. ', make('strong', {textContent: 'Take it everywhere →'}));
   }
@@ -200,7 +203,7 @@ async function refresh() {
   const removed = extraCopies(saves).length ? await removeCopies(saves, deps) : 0;
   if (removed) {
     saves = await load();
-    toast(`Removed ${removed} identical ${removed === 1 ? 'copy' : 'copies'}.`);
+    toast(removed === 1 ? 'Removed a duplicate' : `Removed ${removed} duplicates`, undefined, undefined, 4000);
     requestSync();
   }
   loaded = true;
@@ -250,7 +253,7 @@ async function trash(save) {
   requestSync();
   if (screen === 'note') await back();
   else await refresh();
-  toast(home === 'drive' ? 'Moved to Drive trash.' : 'Deleted.', 'Undo', async () => {
+  toast('Deleted', 'Undo', async () => {
     await restoreSave(save.id, deps);
     requestSync();
     await refresh();
@@ -293,16 +296,16 @@ function article(page) {
 async function fillPostText(box, save, url) {
   const {firecrawlAuth, firecrawlKey} = await chrome.storage.local.get(['firecrawlAuth', 'firecrawlKey']);
   if (!firecrawlAuth && !firecrawlKey) {
-    box.replaceChildren(dim('Only the link is saved.'), button('Turn on post text', showSettings));
+    box.replaceChildren(dim('Link only.'), button('Turn on post text', showSettings));
     return;
   }
   const again = () => { tried.delete(save.id); return fillPostText(box, save, url); };
   if (tried.has(save.id)) {
-    box.replaceChildren(dim("The post's text couldn't be fetched."), button('Try again', again));
+    box.replaceChildren(dim("Couldn't fetch the post text."), button('Retry', again));
     return;
   }
   tried.add(save.id);
-  box.replaceChildren(dim('Getting the post text…'));
+  box.replaceChildren(dim('Getting post text…'));
   try {
     let text;
     const fetched = await getPostText(url);
@@ -312,7 +315,7 @@ async function fillPostText(box, save, url) {
     await forgetText(url, chrome.storage.local); // It is in Drive now.
     box.replaceChildren(article(text));
   } catch (error) {
-    box.replaceChildren(dim(error.message), button('Try again', again));
+    box.replaceChildren(dim(friendly(error).text), button('Retry', again));
   }
 }
 
@@ -357,8 +360,8 @@ async function show(save) {
       requestSync();
     }),
     onState: (state, error) => {
-      hint.textContent = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved ✓'
-        : `Not saved yet, but kept on this computer. ${friendly(error).text}`;
+      hint.textContent = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved'
+        : `Not saved yet. Kept on this device. ${friendly(error).text}`;
     },
   });
   notes.addEventListener('input', () => attempt(() => keeper.change(notes.value)));
@@ -391,7 +394,7 @@ async function show(save) {
   );
   if (note.page) body.append(article(note.page));
   else if (isXPost(note.url)) await fillPostText(body, save, note.url);
-  else body.append(dim('Only the link is saved. Open the page and press Save to add its text.'));
+  else body.append(dim('Link only. Press Save on the page to add its text.'));
 }
 
 el('save').addEventListener('click', () => attempt(async () => {
@@ -404,7 +407,7 @@ el('save').addEventListener('click', () => attempt(async () => {
 el('export').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
   const text = await exportAll(saves, deps, (n) => toast(`Exporting ${n} of ${saves.length}…`));
   download(`satchelink-export-${new Date().toISOString().slice(0, 10)}.md`, text);
-  toast(`Exported ${saves.length} ${saves.length === 1 ? 'save' : 'saves'}.`, undefined, undefined, 4000);
+  toast(`Exported ${saves.length} ${saves.length === 1 ? 'save' : 'saves'}`, undefined, undefined, 4000);
 })));
 el('settings').addEventListener('click', () => attempt(showSettings));
 el('prefsBack').addEventListener('click', () => attempt(back));
@@ -419,7 +422,7 @@ wireSettings({
   count: () => saves.length,
 });
 el('chooseDrive').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
-  el('welcomeState').textContent = 'Waiting for Google sign-in…';
+  el('welcomeState').textContent = 'Signing in…';
   try { await signIn(); } finally { el('welcomeState').textContent = ''; }
 })));
 el('bannerGo').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', signIn)));
@@ -466,10 +469,15 @@ chrome.storage.onChanged.addListener((changes) => {
   }
   if (!changes.state) return;
   const said = announcement(changes.state.oldValue, changes.state.newValue);
-  if (said) toast(said.text, said.retry ? 'Try again' : undefined, said.retry ? async () => el('save').click() : undefined, said.retry ? undefined : 3000);
+  if (said?.settings) toast(said.text, 'Add text', showSettings, 6000);
+  else if (said) toast(said.text, said.retry ? 'Retry' : undefined, said.retry ? async () => el('save').click() : undefined, said.retry ? undefined : 3000, said.retry ? 'error' : 'ok');
   attempt(changes.state.newValue?.status?.kind === 'saved' ? refresh : renderStatus);
 });
 chrome.tabs.onActivated.addListener(() => attempt(renderStatus));
 chrome.tabs.onUpdated.addListener((id, change) => { if (change.url || change.title) attempt(renderStatus); });
 await attempt(refresh);
 requestSync();
+// Shows the shortcut Chrome really gave us, if any.
+const commands = await chrome.commands?.getAll() ?? [];
+const shortcut = commands.find((command) => command.name === 'save-page')?.shortcut;
+if (shortcut) el('shortcut').textContent = `, or ${shortcut}`;

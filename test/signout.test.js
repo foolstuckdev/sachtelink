@@ -29,9 +29,9 @@ test('a delete made while signed out is held, like any made with sync off', asyn
 });
 test('each save is announced once, briefly', () => {
   const status = (kind, text, at) => ({status: {kind, text, at}});
-  assert.deepEqual(announcement(undefined, status('saved', 'Saved: A very long title', 1)), {text: 'Saved.'});
-  assert.deepEqual(announcement(status('saving', 'x', 1), status('saved', 'Already saved: T', 1)), {text: 'Already saved.'});
-  assert.deepEqual(announcement(status('saving', 'x', 1), status('failed', 'No network', 2)), {text: 'Not saved: No network', retry: true});
+  assert.deepEqual(announcement(undefined, status('saved', 'Saved: A very long title', 1)), {text: 'Saved'});
+  assert.deepEqual(announcement(status('saving', 'x', 1), status('saved', 'Already saved: T', 1)), {text: 'Already saved'});
+  assert.deepEqual(announcement(status('saving', 'x', 1), status('failed', 'No network', 2)), {text: 'Not saved. No network', retry: true});
   assert.equal(announcement(status('saved', 'Saved: T', 1), status('saved', 'Saved: T', 1)), undefined);
   assert.equal(announcement(undefined, status('saving', 'x', 1)), undefined);
 });

@@ -40,8 +40,8 @@ test('errors name the problem and what to do', () => {
 });
 test('pages that cannot be saved say why', () => {
   assert.equal(unsavable('https://a.dev/'), '');
-  assert.match(unsavable('chrome://extensions'), /web page/);
-  assert.match(unsavable('https://x.com/home'), /single post/);
+  assert.match(unsavable('chrome://extensions'), /can't be saved/);
+  assert.match(unsavable('https://x.com/home'), /post's time/);
 });
 test('highlights stay separate', () => {
   assert.deepEqual(parseNote('<https://a.dev/>\n\n> one\n> still one\n\n> two\n').highlights, ['one\nstill one', 'two']);

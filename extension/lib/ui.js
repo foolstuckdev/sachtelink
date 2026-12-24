@@ -75,9 +75,16 @@ export function search(list, query) {
 }
 
 export function friendly({message}) {
-  if (/OAuth2|not signed in|not granted|did not approve|: 401/i.test(message)) return {text: "You're signed out of Google.", action: 'signin'};
-  if (/failed to fetch|networkerror|timed out|timeout|aborted/i.test(message)) return {text: "Couldn't reach Google Drive. Check your connection.", action: 'retry'};
-  return {text: `That didn't work. ${message}`, action: 'retry'};
+  const say = (text, action = 'retry') => ({text, action});
+  if (/^Firecrawl.*\b402\b/.test(message)) return say('Out of Firecrawl credits.');
+  if (/^Firecrawl.*\b401\b/.test(message)) return say('Turn post text on again in Settings.');
+  if (/OAuth2|not signed in|not granted|did not approve|: 401/i.test(message)) return say("You're signed out of Google.", 'signin');
+  if (/failed to fetch|networkerror|timed out|timeout|aborted/i.test(message)) return say('No connection.');
+  if (/storage ?quota/i.test(message)) return say('Your Google Drive is full.');
+  if (/which account/.test(message)) return say("Couldn't read your Google account.");
+  if (/Google Drive: 429|rate ?limit/i.test(message)) return say('Google Drive is busy. Try again soon.');
+  const code = message.match(/^Google Drive: (\d{3})/)?.[1];
+  return say(code ? `Google Drive error (${code}).` : message);
 }
 
 export function unsavable(url) {
@@ -93,7 +100,11 @@ export function unsavable(url) {
 export function announcement(before, after) {
   const was = before?.status, status = after?.status;
   if (!status || (was && was.kind === status.kind && was.at === status.at)) return undefined;
-  if (status.kind === 'saved') return {text: `${status.text.split(':')[0]}.`};
-  if (status.kind === 'failed') return {text: `Not saved: ${status.text}`, retry: true};
+  if (status.kind === 'saved') {
+    const word = status.text.split(':')[0];
+    if (!/\(link only[.:)]/.test(status.text)) return {text: word};
+    return {text: `${word}, link only`, ...(status.text.endsWith('in Settings)') && {settings: true})};
+  }
+  if (status.kind === 'failed') return {text: `Not saved. ${friendly(new Error(status.text)).text}`, retry: true};
   return undefined;
 }
