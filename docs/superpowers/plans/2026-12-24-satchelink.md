@@ -15,7 +15,7 @@
 - OAuth scope only `https://www.googleapis.com/auth/drive.file`.
 - Permissions only `contextMenus`, `activeTab`, `identity`, `notifications`; host permission only `https://www.googleapis.com/*`.
 - No content scripts, no `scripting` permission.
-- All paths below are under `satchelink/`. Run tests from `satchelink/`.
+- All paths below are from the repo root (first built under `satchelink/` in `library`).
 
 ## Review Focus
 1. Right-click on an X list page (History, Home, Bookmarks) without hitting a link: refuse and say to right-click the post's time (Task 1).
