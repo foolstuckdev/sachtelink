@@ -97,16 +97,6 @@ test('an edit made while uploading is not lost', async () => {
   assert.equal(await notesOf(d.local, 'd1'), 'typed meanwhile');
   assert.equal(d.files.size, 1);
 });
-test('a different Google account gets the saves again, and nothing here is dropped', async () => {
-  const local = device();
-  await local.save(file('https://a.dev/'));
-  await sync(local, drive());
-  await local.forgetRemote();
-  const other = drive();
-  await sync(local, other);
-  assert.equal(other.files.size, 1);
-  assert.equal((await local.list()).length, 1);
-});
 test('a file that is only missing from the list is not deleted here', async () => {
   const local = device(), d = drive();
   await local.save(file('https://a.dev/'));

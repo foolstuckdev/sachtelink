@@ -51,5 +51,8 @@ changed: a three-way merge (`lib/merge.js`) against `base`, the content both sid
 in its trash. No Firestore, no Notion or Apple Notes.
 
 Known limits: a list that lags behind Drive, or another device writing in the instant between a
-read and an upload, can still be overwritten; switching Google accounts copies the library over.
+read and an upload, can still be overwritten.
+
+Rows carry `account`; the device shows and syncs only the current one's (unclaimed rows join the
+first connected). Deletes made while stopped are `held` until the user answers.
 

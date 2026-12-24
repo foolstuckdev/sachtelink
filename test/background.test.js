@@ -56,7 +56,7 @@ test('each sync step is logged, without the token', async (t) => {
   const lines = [];
   t.mock.method(console, 'log', (...a) => lines.push(a.join(' ')));
   t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(
-    String(url).includes('upload') ? {id: 'f'} : {files: String(url).includes('folder') ? [{id: 'd'}] : []})));
+    String(url).includes('about') ? {user: {emailAddress: 'a@x'}} : String(url).includes('upload') ? {id: 'f'} : {files: String(url).includes('folder') ? [{id: 'd'}] : []})));
   const data = {home: 'drive'};
   globalThis.chrome = {
     action: {setTitle() {}},
@@ -101,4 +101,17 @@ test('without Drive, saving never asks Google for anything', async (t) => {
   const result = await chromeDeps(table).save({name: 'a.md', content: '---\nurl: "https://a.dev/"\n---\n', url: 'https://a.dev/', text: '', page: ''});
   assert.ok(result.id);
   assert.equal(rows.size, 1);
+});
+test('nothing syncs while the Google account is unknown', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(globalThis, 'fetch', async (url) => { assert.match(String(url), /about/); return new Response('{}'); });
+  const data = {home: 'drive'};
+  globalThis.chrome = {
+    action: {setTitle() {}},
+    storage: {local: {get: async (k) => ({[k]: data[k]}), set: async (o) => Object.assign(data, o)}},
+    identity: {getAuthToken: async () => ({token: 't'})},
+  };
+  t.after(() => { delete globalThis.chrome; });
+  await syncNow({all: async () => assert.fail('read the saves')});
+  assert.match(data.sync.error, /account/);
 });

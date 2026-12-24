@@ -3,7 +3,14 @@ import {merge} from './merge.js';
 
 const KEEP_TRASH = 30 * 24 * 60 * 60_000;
 
-export function localStore(table, now = () => new Date()) {
+// Which Google account is in use, and whether you stopped syncing.
+const settings = async () => {
+  const {syncAccount, home} = await chrome.storage.local.get(['syncAccount', 'home']);
+  return {account: syncAccount, paused: home === 'local'};
+};
+export const deviceStore = (table = deviceTable()) => localStore(table, undefined, settings);
+
+export function localStore(table, now = () => new Date(), context = async () => ({})) {
   const stamp = () => now().toISOString();
   const found = (row) => {
     if (!row) throw new Error('That save is no longer on this device.');
@@ -12,20 +19,26 @@ export function localStore(table, now = () => new Date()) {
   const row = async (id) => found(await table.get(id));
   // The panel and the worker both write, so every change reads and writes in one step.
   const apply = (id, next) => table.update(id, (current) => next(found(current)));
+  // Each account has its own saves. Ones made before any sign-in have no account yet.
+  const mine = async () => {
+    const {account} = await context();
+    return (await table.all()).filter((r) => !r.account || r.account === account);
+  };
+  const held = async () => (await mine()).filter((r) => r.held);
   // Your changes are marked, so sync knows to send them.
   const change = (id, fields) => apply(id, (r) => ({...r, ...fields, modifiedTime: stamp(), dirty: true}));
   const add = async (fields) => {
     const id = `local-${crypto.randomUUID()}`;
-    await table.put({modifiedTime: stamp(), createdTime: stamp(), ...fields, id});
+    const {account} = await context();
+    await table.put({modifiedTime: stamp(), createdTime: stamp(), ...(account && {account}), ...fields, id});
     return {id};
   };
   return {
     async list() {
-      const rows = [];
       for (const each of await table.all()) {
-        if (!each.trashed) rows.push(each);
-        else if (now() - new Date(each.modifiedTime) > KEEP_TRASH && !(each.dirty && each.driveId)) await table.delete(each.id);
+        if (each.trashed && now() - new Date(each.modifiedTime) > KEEP_TRASH && !(each.dirty && each.driveId)) await table.delete(each.id);
       }
+      const rows = (await mine()).filter((r) => !r.trashed);
       return rows.sort((a, b) => b.createdTime.localeCompare(a.createdTime))
         .map(({id, name, createdTime, modifiedTime, driveId}) => ({id, name, createdTime, modifiedTime, ...(driveId && {driveId})}));
     },
@@ -36,11 +49,29 @@ export function localStore(table, now = () => new Date()) {
       const content = next(r.content);
       return content === r.content ? r : {...r, content, modifiedTime: stamp(), dirty: true};
     }),
-    trash: (id) => change(id, {trashed: true}),
-    restore: (id) => change(id, {trashed: false}),
+    // A delete made while sync is off is held until you say what Drive should do.
+    async trash(id) {
+      const {paused} = await context();
+      await apply(id, (r) => ({...r, trashed: true, dirty: true, modifiedTime: stamp(), ...(paused && r.driveId && {held: true})}));
+    },
+    restore: (id) => change(id, {trashed: false, held: false}),
+    held: async () => (await held()).length,
+    async release(alsoInDrive) {
+      for (const each of await held()) {
+        await apply(each.id, (r) => ({...r, held: false, modifiedTime: stamp(),
+          ...(alsoInDrive ? {dirty: true} : {trashed: false, dirty: r.content !== r.base})}));
+      }
+    },
+    // Saves with no account join the one you connect.
+    async claim() {
+      const {account} = await context();
+      for (const each of await table.all()) {
+        if (!each.account) await apply(each.id, (r) => ({...r, account}));
+      }
+    },
 
     // For sync.
-    rows: () => table.all(),
+    rows: mine,
     row,
     add: ({createdTime, content, ...fields}) => add({...fields, content, base: content, ...(createdTime && {createdTime}), dirty: false}),
     // This save and that Drive file are the same link: join them.
@@ -56,12 +87,7 @@ export function localStore(table, now = () => new Date()) {
       return {...r, ...fields, base: content, content: next, dirty: next !== content, ...(next !== r.content && {modifiedTime: stamp()})};
     }),
     // Deleted elsewhere: kept in the trash here for a while, with nothing to send.
-    gone: (id) => apply(id, (r) => ({...r, trashed: true, dirty: false, modifiedTime: stamp()})),
-    async forgetRemote() {
-      for (const each of await table.all()) {
-        await apply(each.id, ({driveId, driveTime, base, ...rest}) => ({...rest, dirty: true}));
-      }
-    },
+    gone: (id) => apply(id, (r) => ({...r, trashed: true, held: false, dirty: false, modifiedTime: stamp()})),
   };
 }
 

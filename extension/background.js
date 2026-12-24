@@ -5,7 +5,7 @@ import {isXPost, fetchPost, keptText, forgetText} from './lib/xpost.js';
 import {withCredential} from './lib/firecrawl.js';
 import {cached} from './lib/auth.js';
 import {homeOf} from './lib/home.js';
-import {localStore, deviceTable} from './lib/local.js';
+import {deviceStore, deviceTable} from './lib/local.js';
 import {sync} from './lib/sync.js';
 import {saving, saved, failed} from './lib/state.js';
 
@@ -76,17 +76,21 @@ const driveDeps = () => ({
 
 async function syncOnce(table) {
   if (await homeOf(chrome.storage.local, silentToken) !== 'drive') return;
-  const local = localStore(table);
+  const local = deviceStore(table);
   const report = (error, extra = {}) => chrome.storage.local.set({sync: {at: Date.now(), error, ...extra}});
   try {
     const remote = driveDeps();
     const email = await accountEmail(remote);
     const {syncAccount} = await chrome.storage.local.get('syncAccount');
-    if (email && syncAccount && email !== syncAccount) await local.forgetRemote();
-    if (email) await chrome.storage.local.set({syncAccount: email});
+    // Without knowing whose Drive this is, nothing is sent to it.
+    if (!email) throw new Error('Google Drive: could not read which account is signed in.');
+    const switched = Boolean(syncAccount) && email !== syncAccount;
+    await chrome.storage.local.set({syncAccount: email});
+    await local.claim();
     const {changed, folderId} = await sync(local, remote);
-    await remember((state) => ({...state, ...(email && {email}), ...(folderId && {folderId})}));
-    await report('', {changed});
+    // The old account's folder link means nothing to the new one.
+    await remember((state) => ({...state, email, ...(switched && {folderId: undefined}), ...(folderId && {folderId})}));
+    await report('', {changed: changed || switched, switched});
   } catch (error) {
     step(`not synced: ${error.message}`); // What is waiting goes next time.
     await report(error.message, {changed: error.changed});
@@ -137,7 +141,7 @@ export function chromeDeps(table = deviceTable()) {
       }
     },
     // Onto this device at once. Drive hears about it afterwards.
-    save: (file) => inTurn(() => cached((titles) => saveNote(file, titles, {local: localStore(table)}))),
+    save: (file) => inTurn(() => cached((titles) => saveNote(file, titles, {local: deviceStore(table)}))),
     // The badge shows the result even when macOS notifications are off for Chrome.
     notify: async (title, message) => {
       const saved = title.startsWith('Saved');

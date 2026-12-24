@@ -55,3 +55,5 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
   and brings in changes from your other devices (on opening the panel, and every 5 minutes).
 - Offline or signed out, changes wait here and are sent later. Removing the extension removes
   anything that had not reached Drive.
+- Each Google account has its own saves; switching accounts copies nothing.
+- Deletes made after **Stop syncing** are not sent: on reconnecting you choose to keep or delete them.

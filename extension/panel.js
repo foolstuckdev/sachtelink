@@ -2,7 +2,7 @@ import {view} from './lib/state.js';
 import {listSaves, readSave, trashSave, restoreSave, editSave} from './lib/store.js';
 import {mergeNotes} from './lib/merge.js';
 import {homeOf} from './lib/home.js';
-import {localStore, deviceTable} from './lib/local.js';
+import {deviceStore} from './lib/local.js';
 import {describe, exportAll, extraCopies, removeCopies, addPostText} from './lib/library.js';
 import {parseNote, setNotes, sameLink, wantsPageText, cleanTitle} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
@@ -31,7 +31,7 @@ const tried = new Set(); // Posts already asked for, so a failure does not spend
 let writes = Promise.resolve(); // One change to a note at a time.
 const inTurn = (work) => (writes = writes.catch(() => {}).then(work));
 let fade;
-const deps = {local: localStore(deviceTable())}; // Everything you see and do is on this device first.
+const deps = {local: deviceStore()}; // Everything you see and do is on this device first.
 let home; // 'drive', 'local', or not chosen yet.
 // The worker copies it to Drive behind you.
 const requestSync = () => { if (home === 'drive') chrome.runtime.sendMessage({type: 'sync'}); };
@@ -189,6 +189,9 @@ async function renderBanner() {
   const stuck = home === 'drive' && sync?.error;
   const offer = home === 'local' && saves.length > 0 && !bannerClosed;
   el('banner').hidden = !stuck && !offer;
+  const held = home === 'drive' ? await deps.local.held() : 0;
+  el('ask').hidden = !held;
+  el('askText').textContent = `You deleted ${held} ${held === 1 ? 'save' : 'saves'} while sync was off.`;
   el('bannerClose').hidden = Boolean(stuck);
   if (stuck) {
     const {text, action} = friendly(new Error(sync.error));
@@ -425,7 +428,7 @@ wireSettings({
   connectDrive: signIn,
   stopSyncing: async () => {
     await chooseLocal();
-    toast('Changes stay on this device. Connect again and they go to Drive, deletions too.', undefined, undefined, 8000);
+    toast('Changes stay on this device. If you connect again, you will be asked about anything you deleted.', undefined, undefined, 8000);
   },
 });
 el('chooseDrive').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
@@ -434,6 +437,13 @@ el('chooseDrive').addEventListener('click', (e) => attempt(() => busy(e.currentT
 })));
 el('bannerGo').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', signIn)));
 el('chooseLocal').addEventListener('click', () => attempt(chooseLocal));
+for (const [id, alsoInDrive] of [['askKeep', false], ['askDelete', true]]) {
+  el(id).addEventListener('click', () => attempt(async () => {
+    await deps.local.release(alsoInDrive);
+    requestSync();
+    await refresh();
+  }));
+}
 el('bannerClose').addEventListener('click', () => attempt(async () => {
   await chrome.storage.local.set({bannerClosed: true});
   el('banner').hidden = true;
@@ -459,7 +469,14 @@ document.addEventListener('keydown', (e) => {
 addEventListener('pagehide', () => open?.autosave.flush());
 
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes.sync) attempt(changes.sync.newValue?.changed ? async () => { await refresh(); await open?.pulled(); } : renderBanner);
+  if (changes.sync) {
+    const {changed, switched} = changes.sync.newValue ?? {};
+    attempt(!changed ? renderBanner : async () => {
+      if (switched && screen === 'note') await back(); // It belongs to the other account.
+      await refresh();
+      await open?.pulled();
+    });
+  }
   if (!changes.state) return;
   attempt(changes.state.newValue?.status?.kind === 'saved' ? refresh : renderStatus);
 });

@@ -48,7 +48,10 @@ export async function sync(local, remote) {
         changed = true;
       };
 
-      if (row.trashed) {
+      if (row.held) {
+        // Waiting for your answer, unless it has been deleted there too.
+        if (!file && await isTrashed(row.driveId, remote)) await local.gone(row.id);
+      } else if (row.trashed) {
         if (row.dirty) {
           if (file) await trashSave(row.driveId, remote);
           await local.settle(row, {});
