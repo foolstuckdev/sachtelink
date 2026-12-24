@@ -47,6 +47,9 @@ File naming, code layout, tests, icons, error wording.
 
 IndexedDB (`lib/local.js`) is what the panel reads and writes. `lib/sync.js`, run only by the
 background worker, mirrors it to Drive. Rows carry `driveId`, `driveTime` and `dirty`. Both sides
-changed: highlights and notes are merged. A local copy is removed only when Drive says the file is
+changed: a three-way merge (`lib/merge.js`) against `base`, the content both sides last agreed on. A local copy is removed only when Drive says the file is
 in its trash. No Firestore, no Notion or Apple Notes.
+
+Known limits: a list that lags behind Drive, or another device writing in the instant between a
+read and an upload, can still be overwritten; switching Google accounts copies the library over.
 

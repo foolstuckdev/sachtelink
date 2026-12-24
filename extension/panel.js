@@ -1,5 +1,6 @@
 import {view} from './lib/state.js';
-import {listSaves, readSave, trashSave, restoreSave, updateSave} from './lib/store.js';
+import {listSaves, readSave, trashSave, restoreSave, editSave} from './lib/store.js';
+import {mergeNotes} from './lib/merge.js';
 import {homeOf} from './lib/home.js';
 import {localStore, deviceTable} from './lib/local.js';
 import {describe, exportAll, extraCopies, removeCopies, addPostText} from './lib/library.js';
@@ -341,9 +342,15 @@ async function show(save) {
   await writes.catch(() => {});
   const markdown = await readSave(save.id, deps);
   const key = `draft:${save.id}`;
-  const draft = (await chrome.storage.local.get(key))[key]; // Typing that never reached Drive.
+  // Typing that was never saved. Older ones are filed under the Drive id.
+  const keys = [key, ...(save.driveId ? [`draft:${save.driveId}`] : [])];
+  const drafts = await chrome.storage.local.get(keys);
+  const left = keys.map((each) => drafts[each]).find((value) => value !== undefined);
   if (here !== visit) return; // You have moved on.
   const note = parseNote(markdown);
+  // Joined with anything that has arrived since it was typed.
+  const draft = left === undefined ? undefined : mergeNotes(undefined, left, note.notes);
+  let shown = note.notes; // What the box was last in step with.
 
   const notes = make('textarea', {id: 'notes', rows: 2, value: draft ?? note.notes, placeholder: 'Why did you save this?', ariaLabel: 'Your notes'});
   const hint = make('p', {className: 'hint', role: 'status'});
@@ -352,7 +359,14 @@ async function show(save) {
     storage: chrome.storage.local,
     // Read again first, so text highlighted since opening is kept.
     write: (value) => inTurn(async () => {
-      await updateSave(save.id, setNotes(await readSave(save.id, deps), value), deps);
+      let next;
+      // Notes that arrived from elsewhere while you typed are kept too.
+      await editSave(save.id, (content) => {
+        next = mergeNotes(shown, value.trim(), parseNote(content).notes);
+        return setNotes(content, next);
+      }, deps);
+      shown = next;
+      if (next !== value.trim() && notes.value === value) notes.value = next;
       requestSync();
     }),
     onState: (state, error) => {
@@ -363,7 +377,11 @@ async function show(save) {
   notes.addEventListener('input', () => attempt(() => keeper.change(notes.value)));
   notes.addEventListener('blur', () => keeper.flush());
   if (draft !== undefined) attempt(async () => { await keeper.change(draft); await keeper.flush(); });
-  open = {autosave: keeper, id: save.id};
+  open = {autosave: keeper, id: save.id, async pulled() {
+    const latest = parseNote(await readSave(save.id, deps)).notes;
+    if (notes.value.trim() === shown) notes.value = shown = latest; // Untouched: just show it.
+  }};
+  if (left !== undefined) attempt(() => chrome.storage.local.remove(keys.slice(1)));
 
   bar.append(
     button('Export', (self) => busy(self, 'Exporting…', async () => {
@@ -407,7 +425,7 @@ wireSettings({
   connectDrive: signIn,
   stopSyncing: async () => {
     await chooseLocal();
-    toast('New saves stay on this device. Earlier ones are still in Drive.');
+    toast('Changes stay on this device. Connect again and they go to Drive, deletions too.', undefined, undefined, 8000);
   },
 });
 el('chooseDrive').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
@@ -441,7 +459,7 @@ document.addEventListener('keydown', (e) => {
 addEventListener('pagehide', () => open?.autosave.flush());
 
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes.sync) attempt(changes.sync.newValue?.changed ? refresh : renderBanner);
+  if (changes.sync) attempt(changes.sync.newValue?.changed ? async () => { await refresh(); await open?.pulled(); } : renderBanner);
   if (!changes.state) return;
   attempt(changes.state.newValue?.status?.kind === 'saved' ? refresh : renderStatus);
 });

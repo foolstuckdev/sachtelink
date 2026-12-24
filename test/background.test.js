@@ -65,7 +65,7 @@ test('each sync step is logged, without the token', async (t) => {
   };
   t.after(() => { delete globalThis.chrome; });
   const rows = new Map([['1', {id: '1', name: 'a.md', content: 'x', createdTime: '2026-12-24T00:00:00Z', modifiedTime: 'm', dirty: true}]]);
-  await syncNow({all: async () => [...rows.values()], get: async (id) => rows.get(id), put: async (r) => rows.set(r.id, r), delete: async (id) => rows.delete(id)});
+  await syncNow({all: async () => [...rows.values()], get: async (id) => rows.get(id), put: async (r) => rows.set(r.id, r), delete: async (id) => rows.delete(id), update: async (id, next) => rows.set(id, next(rows.get(id)))});
   const out = lines.join('\n');
   for (const s of ['GET /drive/v3/files', 'POST /upload/drive/v3/files', '200']) assert.ok(out.includes(s), s);
   assert.ok(!out.includes('SECRET'));
@@ -97,7 +97,7 @@ test('without Drive, saving never asks Google for anything', async (t) => {
     identity: {getAuthToken: async () => assert.fail('asked Google')},
   };
   t.after(() => { delete globalThis.chrome; });
-  const table = {all: async () => [...rows.values()], get: async (id) => rows.get(id), put: async (r) => rows.set(r.id, r), delete: async (id) => rows.delete(id)};
+  const table = {all: async () => [...rows.values()], get: async (id) => rows.get(id), put: async (r) => rows.set(r.id, r), delete: async (id) => rows.delete(id), update: async (id, next) => rows.set(id, next(rows.get(id)))};
   const result = await chromeDeps(table).save({name: 'a.md', content: '---\nurl: "https://a.dev/"\n---\n', url: 'https://a.dev/', text: '', page: ''});
   assert.ok(result.id);
   assert.equal(rows.size, 1);

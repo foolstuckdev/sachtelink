@@ -1,5 +1,5 @@
 import {parseNote, cleanTitle, sameLink, addText, setPage} from './note.js';
-import {listSaves, readSave, writeSave, updateSave, trashSave} from './store.js';
+import {listSaves, readSave, writeSave, editSave, trashSave} from './store.js';
 
 // Adds title, link and what was kept to each file, reading a note again only when it changed.
 export async function describe(files, cache, deps) {
@@ -32,10 +32,13 @@ export async function saveNote(file, cache, deps) {
   const list = await describe(await listSaves(deps), cache, deps);
   const match = list.find((save) => sameLink(save.url, file.url));
   if (!match) return writeSave(file, deps);
-  const old = await readSave(match.id, deps);
-  const next = setPage(addText(old, file.text), file.page);
-  if (next !== old) await updateSave(match.id, next, deps);
-  return {id: match.id, existing: true, updated: next !== old};
+  let updated = false;
+  await editSave(match.id, (old) => {
+    const next = setPage(addText(old, file.text), file.page);
+    updated = next !== old;
+    return next;
+  }, deps);
+  return {id: match.id, existing: true, updated};
 }
 
 // Everything after the first (newest) save of each link.
@@ -65,6 +68,6 @@ export async function addPostText({id, url}, deps) {
   const text = await deps.fetchPost(url);
   if (text === undefined) throw new Error('Firecrawl is not connected.');
   if (!text) throw new Error('Firecrawl returned no text for this post.');
-  // Read after fetching, so notes typed meanwhile are kept.
-  await updateSave(id, setPage(await readSave(id, deps), text), deps);
+  // Applied to what is there now, so notes typed meanwhile are kept.
+  await editSave(id, (old) => setPage(old, text), deps);
 }

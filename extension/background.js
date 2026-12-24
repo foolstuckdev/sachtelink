@@ -89,7 +89,7 @@ async function syncOnce(table) {
     await report('', {changed});
   } catch (error) {
     step(`not synced: ${error.message}`); // What is waiting goes next time.
-    await report(error.message);
+    await report(error.message, {changed: error.changed});
   }
 }
 

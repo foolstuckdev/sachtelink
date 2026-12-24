@@ -6,7 +6,7 @@ import {saveNote, describe} from '../extension/lib/library.js';
 import {homeOf} from '../extension/lib/home.js';
 import {parseNote} from '../extension/lib/note.js';
 
-const table = () => { const m = new Map(); return {all: async () => [...m.values()], get: async (id) => m.get(id), put: async (r) => { m.set(r.id, r); }, delete: async (id) => { m.delete(id); }}; };
+const table = () => { const m = new Map(); return {all: async () => [...m.values()], get: async (id) => m.get(id), put: async (r) => { m.set(r.id, r); }, delete: async (id) => { m.delete(id); }, update: async (id, next) => { m.set(id, {...next(m.has(id) ? {...m.get(id)} : undefined)}); }}; };
 let clock = Date.parse('2026-12-24T10:00:00Z');
 const local = () => localStore(table(), () => new Date(clock += 1000));
 const note = (url, notes = '') => `---\ntitle: "T"\nurl: "${url}"\n---\n${notes && `\n## Notes\n\n${notes}\n`}`;
