@@ -3,33 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Satchelink</title>
-<style>
-  :root { color-scheme: light dark; }
-  body { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; font: 17px/1.6 system-ui, sans-serif; }
-  h1 { line-height: 1.2; } h2 { margin-top: 2rem; font-size: 1.2rem; }
-  table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #8886; padding: .4rem .6rem; text-align: left; vertical-align: top; }
-  a { color: light-dark(#0f6a47, #6fd3a6); }
-</style>
+<title>Satchelink: keep what you read</title>
+<meta name="description" content="A Chrome extension that keeps the links, pages and highlights that you want to read again.">
+<meta name="theme-color" content="#11734d">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-<h1>Satchelink</h1>
-<p>Satchelink is a Chrome extension. It keeps the links, pages and highlights that you want to read again.</p>
-<h2>What you can do</h2>
-<ul>
-  <li>Save a link, a highlight or a page with one click.</li>
-  <li>Read your saved items in the Chrome side panel. Add notes to them.</li>
-  <li>Get summaries and ask questions with the AI in Chrome. It runs on your computer.</li>
-  <li>Listen to an article.</li>
-  <li>Sync your items through your own Google Drive.</li>
-</ul>
-<h2>Google Drive</h2>
-<p>Sign-in is optional. If you sign in, Satchelink puts your saved items in a <b>Satchelink</b> folder in your Google Drive. It can see only the files that it made.</p>
-<h2>Links</h2>
-<ul>
-  <li><a href="privacy.html">Privacy policy</a></li>
-  <li><a href="https://github.com/foolstuckdev/sachtelink">Source code</a></li>
-  <li><a href="mailto:foolstuckdev@gmail.com">foolstuckdev@gmail.com</a></li>
-</ul>
+<header><div class="wrap"><a class="brand" href="./"><img src="img/icon.png" alt="" width="36" height="36">Satchelink</a><nav aria-label="Pages"><a href="./" aria-current=page>Home</a><a href="privacy.html">Privacy</a><a href="https://github.com/foolstuckdev/sachtelink">Source code</a></nav></div></header>
+<main>
+<div class="wrap hero">
+  <div>
+    <h1>Keep what you read</h1>
+    <p>Satchelink is a Chrome extension. It keeps the links, pages and highlights that you want to read again.</p>
+    <div class="actions"><a class="button" href="https://github.com/foolstuckdev/sachtelink/tree/feature/init#install">Get it from GitHub</a><a href="privacy.html">Read the privacy policy</a></div>
+  </div>
+  <img class="panel" src="img/1-list.png" alt="The Satchelink side panel with a list of four saved articles" width="380" height="720">
+</div>
+<div class="band"><div class="wrap">
+  <section class="feature"><div><h2>Read it in one place</h2><p>Save a link, a highlight or a page with one click. Read the saved text in the Chrome side panel, add your own notes, or listen to the article.</p></div><img class="panel" src="img/2-read.png" alt="A saved article open in the side panel" width="380" height="720" loading="lazy"></section>
+  <section class="feature"><div><h2>Ask about an article</h2><p>Get a summary and ask questions. The AI in Chrome runs on your computer. It needs Chrome 138 or later, On-device AI, and a computer that can run the model.</p></div><img class="panel" src="img/3-ask.png" alt="A summary of an article, a question and its answer" width="380" height="720" loading="lazy"></section>
+  <section class="feature"><div><h2>Ask all your saves</h2><p>Ask one question across everything that you saved. The answer shows the items that it used.</p></div><img class="panel" src="img/4-all.png" alt="An answer with its two source articles" width="380" height="720" loading="lazy"></section>
+</div></div>
+<div class="wrap facts">
+  <h2>Your items stay yours</h2>
+  <div>
+    <p>Sign-in is optional. Without it, your items stay on your computer.</p>
+    <p>If you sign in with Google, Satchelink puts your saved items in a <b>Satchelink</b> folder in your Google Drive. It can see only the files that it made.</p>
+    <p>Satchelink has no server of its own, no analytics and no advertisements. The <a href="privacy.html">privacy policy</a> tells you what it uses and why.</p>
+  </div>
+</div>
+</main>
+<footer><div class="wrap"><p>Questions: <a href="mailto:foolstuckdev@gmail.com">foolstuckdev@gmail.com</a></p><nav aria-label="Footer"><a href="./" aria-current=page>Home</a><a href="privacy.html">Privacy</a><a href="https://github.com/foolstuckdev/sachtelink">Source code</a></nav></div></footer>
 </body>
 </html>
