@@ -16,7 +16,7 @@ Each item is one Markdown (plain text) file. The files stay on your computer. If
 
 To save the page that you are on, you can also click **Save** in the panel. To save a post on X, right-click the time of the post.
 
-The toolbar button shows the result. A green mark means that the save was successful. A red mark means that it failed. Put the pointer on the button to see why.
+The toolbar button shows the result. A green mark shows that Satchelink saved the item. A red mark shows that it did not. Put the pointer on the button to see why.
 
 ## Features
 
@@ -33,7 +33,7 @@ The toolbar button shows the result. A green mark means that the save was succes
 - Search your list.
 - Read the saved text in the panel.
 - Add your own notes.
-- Delete an item. You can select **Undo**.
+- Delete an item. You can click **Undo**.
 - Export one item, or all items as one file.
 
 **AI help**
@@ -65,7 +65,7 @@ Satchelink is not in the Chrome Web Store. Install it from a file.
 1. Download [`release/satchelink-0.1.0.zip`](release/satchelink-0.1.0.zip).
 2. Unzip the file. Keep the folder in a safe place.
 3. Open `chrome://extensions`.
-4. Turn on **Developer mode**.
+4. Set **Developer mode** to on.
 5. Click **Load unpacked**.
 6. Select the folder.
 
@@ -80,7 +80,7 @@ Satchelink has no server of its own. Your computer connects directly to these se
 | Service | When | What goes there | Is it necessary? |
 |---|---|---|---|
 | Google Drive | You sign in with Google | Your saved files | No |
-| Firecrawl | You turn on **Get full text** and save a post from X | The link to the post | No |
+| Firecrawl | You set **Get full text** to on and save a post from X | The link to the post | No |
 | The website that holds a picture | Satchelink copies a picture, or you open an item that shows one | A usual request for the picture | No |
 
 **Google Drive.** Satchelink makes a folder with the name `Satchelink`. It can see only the files that it made. It cannot see your other files.
@@ -101,7 +101,7 @@ Satchelink uses the AI that is in Chrome. The model operates on your computer.
 **What your computer needs for AI:**
 
 - Chrome 138 or later, on a desktop or laptop computer.
-- **On-device AI** turned on. Go to `chrome://settings/ai`.
+- **On-device AI** set to on. You find it at `chrome://settings/ai`.
 - 22 GB of free disk space.
 - A graphics card with more than 4 GB of memory, or 16 GB of RAM and 4 processor cores.
 
@@ -119,11 +119,11 @@ Chrome downloads the model when you use AI for the first time. The download can 
 ### Delete your data
 
 - **One item:** delete it in the panel. If you use Drive, the file goes to the Drive trash for 30 days.
-- **Items on your computer:** remove the extension. Items that are not in Drive are then lost.
+- **Items on your computer:** uninstall the extension. You then lose the items that are not in Drive.
 - **Items in Drive:** delete the `Satchelink` folder in Google Drive.
-- **Access to your accounts:** click **Sign out**, and turn off **Get full text**.
+- **Access to your accounts:** click **Sign out**. Then set **Get full text** to off.
 
-If you delete an item while you are signed out, the file stays in Drive. When you sign in again, Satchelink asks you to keep it or delete it.
+If you delete an item after you sign out, the file stays in Drive. When you sign in again, Satchelink asks you to keep it or delete it.
 
 ### Why Chrome asks for permissions
 
@@ -131,7 +131,7 @@ If you delete an item while you are signed out, the file stays in Drive. When yo
 |---|---|
 | Read your browsing history | To know the address and title of the current tab |
 | Read a website (asked one time for each site) | To keep the text of a page that you save |
-| Notifications | To tell you if a save was successful |
+| Notifications | To tell you if Satchelink saved an item |
 | Google account | To sign in to Google Drive |
 
 ## Keyboard shortcuts

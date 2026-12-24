@@ -16,7 +16,7 @@ The project has no dependencies. It has no build step.
 
 1. Get a copy of the repository.
 2. Open `chrome://extensions`.
-3. Turn on **Developer mode**.
+3. Set **Developer mode** to on.
 4. Click **Load unpacked**.
 5. Select the `extension` folder.
 
@@ -60,11 +60,11 @@ Do not include your client ID in a pull request.
 
 1. Write a test that fails. Then write the code.
 2. Do not add a dependency unless you discuss it first.
-3. Treat the text of a saved page and the output of a model as unsafe. Do not turn them into links, pictures or HTML.
+3. Treat the text of a saved page and the output of a model as unsafe. Do not show them as links, pictures or HTML.
 4. Keep one account's data separate from the data of other accounts.
 5. Write short messages that tell the user what to do.
 6. Write documents in ASD-STE100 Simplified Technical English. Use short sentences and the active voice.
-7. Never commit a key, a token or a password.
+7. Do not commit a key, a token or a password.
 
 ## Send a change
 
