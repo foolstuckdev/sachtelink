@@ -76,9 +76,20 @@ export function search(list, query) {
 
 export function friendly({message}) {
   const say = (text, action = 'retry') => ({text, action});
-  if (/^Firecrawl.*\b402\b/.test(message)) return say('Out of Firecrawl credits.');
-  if (/^Firecrawl.*\b401\b/.test(message)) return say('Turn post text on again in Settings.');
-  if (/OAuth2|not signed in|not granted|did not approve|: 401/i.test(message)) return say("You're signed out of Google.", 'signin');
+  if (/did not approve|user cancel|closed by the user/i.test(message)) return say('Sign-in cancelled.', 'signin');
+  if (/^Firecrawl/.test(message)) {
+    if (/sign-in ended/.test(message)) return say('Full text is off. Turn it on in Settings.');
+    if (/\b401\b/.test(message)) return say('Turn post text on again in Settings.');
+    if (/\b402\b/.test(message)) return say('Out of Firecrawl credits.');
+    if (/\b429\b/.test(message)) return say('Firecrawl is busy. Try again soon.');
+    if (/\b5\d\d\b/.test(message)) return say('Firecrawl is having trouble. Try again soon.');
+    if (/\b403\b|terms|alexandria/i.test(message)) return say('Firecrawl needs setup. Check your Firecrawl dashboard.');
+    if (/no post|\b404\b|not found/i.test(message)) return say("Couldn't get this post. It may be private or gone.");
+    return say('Firecrawl failed.');
+  }
+  if (/OAuth2|not signed in|not granted|: 401/i.test(message)) return say("You're signed out of Google.", 'signin');
+  if (/timeout|timed out/i.test(message)) return say('That took too long. Try again.');
+  if (/^quota ?exceeded|QuotaExceededError/i.test(message)) return say('This device is out of space.');
   if (/failed to fetch|networkerror|timed out|timeout|aborted/i.test(message)) return say('No connection.');
   if (/storage ?quota/i.test(message)) return say('Your Google Drive is full.');
   if (/which account/.test(message)) return say("Couldn't read your Google account.");

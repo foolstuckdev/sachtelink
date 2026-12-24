@@ -16,7 +16,7 @@ test('a saved note can be read back', () => {
   assert.equal(n.text, 'one two');
 });
 test('an edited or foreign file still reads', () => {
-  assert.deepEqual(parseNote('just words'), {title: '', url: '', saved: '', text: '', highlights: [], page: '', notes: ''});
+  assert.deepEqual(parseNote('just words'), {title: '', url: '', saved: '', text: '', highlights: [], page: '', notes: '', summary: ''});
   assert.equal(parseNote('---\nurl: "javascript:alert(1)"\n---\n').url, '');
 });
 test('lists every page, newest first, without trashed files', async () => {

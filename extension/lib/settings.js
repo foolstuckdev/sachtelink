@@ -1,20 +1,28 @@
 // The Settings view of the side panel.
 import {connect, disconnect} from './firecrawl.js';
 import {accountEmail} from './drive.js';
+import {friendly} from './ui.js';
+import {deviceStore} from './local.js';
 import {drive} from './auth.js';
 
 const el = (id) => document.getElementById(id);
 const firecrawl = {storage: chrome.storage.local, fetch: (...args) => fetch(...args)};
 
+async function syncState(sync) {
+  if (sync?.error) return friendly(new Error(sync.error)).text;
+  const waiting = await deviceStore().pending();
+  return waiting ? `${waiting} waiting to sync.` : 'Synced to Google Drive.';
+}
+
 async function renderDrive() {
-  const {home, state} = await chrome.storage.local.get(['home', 'state']);
+  const {home, state, sync} = await chrome.storage.local.get(['home', 'state', 'sync']);
   const synced = home === 'drive';
   let connected = synced;
   if (synced) try { await drive(false).getToken(); } catch { connected = false; }
   const email = connected ? await accountEmail(drive(false)) : undefined;
   el('who').textContent = !synced ? 'Not signed in' : connected ? email ?? 'Google Drive' : 'Signed out of Google';
   el('where').textContent = !synced ? 'Saves stay on this device.'
-    : connected ? 'Synced to Google Drive.' : 'Sign in to resume sync.';
+    : !connected ? 'Sign in to resume sync.' : await syncState(sync);
   el('drive').hidden = connected;
   el('out').hidden = !synced;
   el('folder').hidden = !synced || !state?.folderId;
@@ -42,7 +50,7 @@ async function renderText() {
 
 // Errors show in the card they belong to.
 async function attempt(state, work, render) {
-  try { await work(); await render(); } catch (error) { el(state).textContent = error.message; }
+  try { await work(); await render(); } catch (error) { el(state).textContent = friendly(error).text; }
 }
 
 let count = () => 0;

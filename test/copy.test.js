@@ -21,3 +21,16 @@ test('a post saved without its text offers to turn that on', () => {
   assert.deepEqual(announcement(undefined, status('saved', 'Saved: T (link only: turn on post text in Settings)')), {text: 'Saved, link only', settings: true});
   assert.equal(announcement(undefined, status('saved', 'Saved: T (link only. Out of Firecrawl credits.)')).text, 'Saved, link only');
 });
+test('Firecrawl problems are named, never blamed on Google', () => {
+  assert.equal(say('Firecrawl sign-in ended. Connect Firecrawl again in the panel.'), 'Full text is off. Turn it on in Settings.');
+  assert.equal(say('Firecrawl: 429 Rate limit exceeded'), 'Firecrawl is busy. Try again soon.');
+  assert.equal(say('Firecrawl: 503 Service Unavailable'), 'Firecrawl is having trouble. Try again soon.');
+  assert.equal(say('Firecrawl: 403 Alexandria terms must be accepted'), 'Firecrawl needs setup. Check your Firecrawl dashboard.');
+  assert.equal(say('Firecrawl: no post came back'), "Couldn't get this post. It may be private or gone.");
+  assert.equal(say('Firecrawl: 400 something odd'), 'Firecrawl failed.');
+  assert.equal(say('The user did not approve access.'), 'Sign-in cancelled.');
+});
+test('a timeout and a full disk are said plainly', () => {
+  assert.equal(say('The operation was aborted due to timeout'), 'That took too long. Try again.');
+  assert.equal(say('Quota exceeded'), 'This device is out of space.');
+});

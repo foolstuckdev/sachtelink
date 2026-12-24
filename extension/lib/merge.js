@@ -1,5 +1,5 @@
 // Combines two versions of a save. `base` is what both sides last agreed on, when known.
-import {parseNote, addText, setPage, setNotes} from './note.js';
+import {parseNote, addText, setPage, setNotes, setSummary} from './note.js';
 
 const paragraphs = (text) => text.split(/\n{2,}/);
 const holds = (whole, part) => whole.startsWith(part) || paragraphs(part).every((p) => paragraphs(whole).includes(p));
@@ -24,6 +24,10 @@ export function merge(base, mine, theirs) {
   const mineIsNewer = was && there.page === was.page && here.page !== was.page;
   const theirsIsNewer = was && here.page === was.page && there.page !== was.page;
   if (mineIsNewer || (!theirsIsNewer && here.page.length > there.page.length)) out = setPage(out, here.page);
+  // A summary can be made again, so yours is used only where theirs has nothing newer.
+  if (here.summary && (!there.summary || (was && there.summary === was.summary && here.summary !== was.summary))) {
+    out = setSummary(out, here.summary);
+  }
   const notes = mergeNotes(was?.notes, here.notes, there.notes);
   return notes === parseNote(out).notes ? out : setNotes(out, notes);
 }

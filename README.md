@@ -48,6 +48,14 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - Opening an X post that was saved without its text fetches it then, if post text is on (1 credit).
 - X articles are saved whole: images are copied into the Markdown file (up to 3.5 MB per post; past that they stay links).
 
+## Summarize and listen
+
+Both use what is built into Chrome and your computer: no key, no cost, nothing sent out.
+
+- **Summarize** uses Chrome's on-device model. It needs Chrome 138+ on a computer, 22 GB of free disk, and more than 4 GB of graphics memory or 16 GB of RAM. The first use downloads the model; you can keep reading meanwhile. The summary is saved in the file.
+- **Listen** reads the summary if there is one, otherwise the article, with on-device voices only.
+- Summaries are written in English. Chrome handles English, Japanese, Spanish, German and French text.
+
 ## Where saves live
 
 - Everything is written to this device first, so the panel is instant and works without sign-in.

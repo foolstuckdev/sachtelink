@@ -62,3 +62,11 @@ first connected). Deletes made while stopped are `held` until the user answers.
 Every confirmation is the one toast at the bottom. Persistent problems use the single slot under
 the header. Delete is one click with Undo. Settings has Sign in / Sign out; signing out sets
 `home: 'out'`, which shows the welcome screen.
+
+## Summarize and listen (2026-12-25)
+
+- On-device only (Chrome's Summarizer API and speechSynthesis with local voices). Runs on click, never on save.
+- The summary is a section of the saved file, so it syncs. In a merge, the other side's newer summary wins over an unchanged one.
+- Every state has a line in the summary box: getting ready, downloading (with percentage), slow download, reading part N, summarizing, and each failure with Retry where retrying can help.
+- A job carries on if you open something else; closing the panel ends it.
+- Sync and Firecrawl failures are named in one short line, and saving never waits on either.

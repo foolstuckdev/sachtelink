@@ -4,7 +4,7 @@ import {mergeNotes} from './lib/merge.js';
 import {homeOf, signOut} from './lib/home.js';
 import {deviceStore} from './lib/local.js';
 import {describe, exportAll, extraCopies, removeCopies, addPostText} from './lib/library.js';
-import {parseNote, setNotes, sameLink, wantsPageText, cleanTitle} from './lib/note.js';
+import {parseNote, setNotes, sameLink, wantsPageText, cleanTitle, setSummary} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
 import {isXPost, fetchPost, keptText, forgetText} from './lib/xpost.js';
 import {withCredential} from './lib/firecrawl.js';
@@ -12,6 +12,7 @@ import {site, dayLabel, timeLabel, meta, blocks, inline, search, friendly, unsav
 import {autosave} from './lib/draft.js';
 import {renderSettings, wireSettings, postsOn, connectPosts} from './lib/settings.js';
 import {offerPosts} from './lib/onboard.js';
+import {summaryBox, readAloud, cancelSummary} from './lib/reader.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -25,6 +26,11 @@ const BACK = icon('M10 3L5 8l5 5');
 const DOWN = icon('M8 2.5v7.5M4.5 7L8 10.5 11.5 7M3 13.5h10');
 const CHECK = icon('M3 8.5l3.5 3.5L13 4.5');
 const PENCIL = icon('M10.5 2.5l3 3L6 13H3v-3zM9 4l3 3');
+const SPARK = icon('M7 2.5L8.3 6 11.8 7.3 8.3 8.6 7 12 5.7 8.6 2.2 7.3 5.7 6zM12.5 10.5v3M11 12h3');
+const SPEAKER = icon('M3 6h2.5L9 3v10L5.5 10H3zM11.5 5.5a3.5 3.5 0 010 5');
+const PAUSE = icon('M5.5 3.5v9M10.5 3.5v9');
+const PLAY = icon('M5 3.5l7.5 4.5L5 12.5z');
+const CLOSE = icon('M4 4l8 8M12 4l-8 8');
 const ALERT = icon('M8 2.5l6 11H2zM8 6.5v3.2M8 11.7v.1');
 
 let saves = [];
@@ -234,6 +240,17 @@ async function start(choose) {
   if (result === 'off') toast('Full text is off', 'Add text', showSettings, 8000);
 }
 
+const reading = readAloud({
+  bar: el('player'), make, tool, storage: chrome.storage.local, toast: (text) => toast(text, undefined, undefined, 5000, 'error'),
+  icons: {pause: PAUSE, play: PLAY, close: CLOSE},
+});
+
+// Kept in the file, so it syncs and is made only once.
+async function keepSummary(id, summary) {
+  await inTurn(() => editSave(id, (content) => setSummary(content, summary), deps));
+  requestSync();
+}
+
 // The only place a screen is shown or hidden, so two can never show at once.
 function go(next) {
   if (screen === 'library') place.scroll = scrollY;
@@ -245,6 +262,7 @@ function go(next) {
   el('note').hidden = next !== 'note';
   el('composer').hidden = true;
   el('composer').replaceChildren();
+  reading.stop();
   el('prefs').hidden = next !== 'settings';
   scrollTo(0, next === 'library' ? place.scroll : 0);
 }
@@ -275,6 +293,7 @@ async function showSettings() {
 
 async function trash(save) {
   await open?.autosave.flush();
+  cancelSummary(save.id);
   await trashSave(save.id, deps);
   requestSync();
   if (screen === 'note') await back();
@@ -425,15 +444,28 @@ async function show(save) {
   }};
   if (left !== undefined) attempt(() => chrome.storage.local.remove(keys.slice(1)));
 
+  const when = note.saved ? new Date(note.saved) : new Date(save.createdTime);
+  const body = make('div');
+  const summary = summaryBox({
+    id: save.id, make, button, article, keep: keepSummary,
+    toast: (text) => toast(text, undefined, undefined, 5000, 'error'),
+    load: async () => parseNote(await readSave(save.id, deps)),
+  });
+  // The summary if there is one, otherwise the article.
+  const spoken = () => {
+    const short = summary.box.querySelectorAll('.page p, .page li');
+    return short.length ? reading.start([...short], 'summary')
+      : reading.start([...el('note').querySelectorAll('blockquote, .page p, .page li, .page h3, .page h4')], 'article');
+  };
   bar.append(
+    tool(SPARK, 'Summarize', () => summary.ask()),
+    ...(reading.supported ? [tool(SPEAKER, 'Listen', spoken)] : []),
     writing,
     tool(DOWN, 'Export this save', (self) => busy(self, '', async () => {
       await keeper.flush();
       download(save.name, await readSave(save.id, deps));
     })),
     tool(BIN, 'Delete', (self) => busy(self, '', () => trash(save))));
-  const when = note.saved ? new Date(note.saved) : new Date(save.createdTime);
-  const body = make('div');
   el('note').replaceChildren(
     bar,
     heading,
@@ -441,11 +473,13 @@ async function show(save) {
       ...(note.url ? [make('a', {href: note.url, textContent: site(note.url), title: note.url, target: '_blank', rel: 'noreferrer'}), ' · '] : []),
       `${dayLabel(when)}, ${timeLabel(when)}`),
     said,
+    summary.box,
     ...note.highlights.map((text) => make('blockquote', {textContent: text})),
     body,
   );
   el('composer').replaceChildren(notes, hint);
   compose(false);
+  summary.show(note.summary);
   if (note.page) body.append(article(note.page));
   else if (isXPost(note.url)) await fillPostText(body, save, note.url);
   else body.append(dim('Link only. Press Save on the page to add its text.'));
@@ -480,7 +514,12 @@ el('chooseDrive').addEventListener('click', (e) => attempt(() => busy(e.currentT
   try { await start(signIn); } finally { el('welcomeState').textContent = ''; }
 })));
 el('bannerGo').addEventListener('click', (e) => attempt(async () => {
-  if (home !== 'local') return busy(e.currentTarget, '', signIn); // Sync is stuck: just sign in.
+  if (home !== 'local') {
+    // Sync is stuck: sign in if that is why, otherwise try again.
+    const {sync} = await chrome.storage.local.get('sync');
+    if (friendly(new Error(sync?.error ?? '')).action !== 'signin') return requestSync();
+    return busy(el('bannerGo'), '', signIn);
+  }
   revisiting = true;
   go('welcome');
   el('welcomeTitle').focus();
@@ -515,7 +554,9 @@ document.addEventListener('keydown', (e) => {
   }
 });
 // Closing the panel: the draft is already on this computer; send it if there is time.
-addEventListener('pagehide', () => open?.autosave.flush());
+addEventListener('pagehide', () => { reading.stop(); open?.autosave.flush(); });
+// Back online: send what was waiting.
+addEventListener('online', () => requestSync());
 
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.sync) {

@@ -88,3 +88,14 @@ test('undo, or a delete that already happened in Drive, leaves nothing to ask', 
   await sync(two.d.local, two.a);
   assert.equal(await two.d.local.held(), 0);
 });
+test('counts what is still waiting to reach Drive', async () => {
+  const d = device(), a = drive();
+  const {id} = await d.local.save(file('https://a.dev/'));
+  d.now.account = 'a@x';
+  await d.local.claim();
+  assert.equal(await d.local.pending(), 1);
+  await sync(d.local, a);
+  assert.equal(await d.local.pending(), 0);
+  await d.local.trash(id);
+  assert.equal(await d.local.pending(), 1);
+});

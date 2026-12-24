@@ -60,7 +60,8 @@ export function sameLink(a, b) {
   return key(a) !== '' && key(a) === key(b);
 }
 
-// Order in a note: header and highlights, then the page text, then your notes.
+// Order in a note: header and highlights, then the summary, the page text, and your notes.
+const SUMMARY = '\n<!-- satchelink:summary -->\n';
 const PAGE = '\n<!-- satchelink:page -->\n';
 const NOTES = '\n## Notes\n';
 function split(markdown) {
@@ -69,30 +70,36 @@ function split(markdown) {
     return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + mark.length).trim()];
   };
   const [rest, notes] = cut(markdown, NOTES);
-  const [body, page] = cut(rest, PAGE);
-  return [body, page, notes];
+  const [upper, page] = cut(rest, PAGE);
+  const [body, summary] = cut(upper, SUMMARY);
+  return [body, page, notes, summary];
 }
-const join = (body, page, notes) =>
-  `${body.trimEnd()}\n${page ? `${PAGE}\n${page}\n` : ''}${notes ? `${NOTES}\n${notes}\n` : ''}`;
+const join = (body, page, notes, summary) =>
+  `${body.trimEnd()}\n${summary ? `${SUMMARY}\n${summary}\n` : ''}${page ? `${PAGE}\n${page}\n` : ''}${notes ? `${NOTES}\n${notes}\n` : ''}`;
 const quote = (text) => text.split(/\r?\n/).map((line) => `> ${line}`).join('\n');
 // A heading in the page's own text must not pass for one of ours.
 const plain = (page) => page.replace(/\r\n/g, '\n').replace(/^## Notes$/gm, '\\## Notes').trim();
 
 export function setNotes(markdown, notes) {
-  const [body, page] = split(markdown);
-  return join(body, page, notes.trim());
+  const [body, page, , summary] = split(markdown);
+  return join(body, page, notes.trim(), summary);
 }
 
 export function setPage(markdown, text) {
-  const [body, page, notes] = split(markdown);
+  const [body, page, notes, summary] = split(markdown);
   const next = plain(text ?? '');
-  return !next || next === page ? markdown : join(body, next, notes);
+  return !next || next === page ? markdown : join(body, next, notes, summary);
+}
+
+export function setSummary(markdown, text) {
+  const [body, page, notes] = split(markdown);
+  return join(body, page, notes, plain(text ?? ''));
 }
 
 export function addText(markdown, text) {
-  const [body, page, notes] = split(markdown);
+  const [body, page, notes, summary] = split(markdown);
   if (!text || body.includes(quote(text))) return markdown;
-  return join(`${body.trimEnd()}\n\n${quote(text)}`, page, notes);
+  return join(`${body.trimEnd()}\n\n${quote(text)}`, page, notes, summary);
 }
 
 // X's terms ban collecting its pages, so their text is left alone.
@@ -104,7 +111,7 @@ export function wantsPageText(address) {
 
 // Reads back what toMarkdown wrote. A file edited in Drive may be missing parts.
 export function parseNote(markdown) {
-  const [body, page, notes] = split(markdown.replace(/\r\n/g, '\n'));
+  const [body, page, notes, summary] = split(markdown.replace(/\r\n/g, '\n'));
   const field = (name) => {
     const value = body.match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1] ?? '';
     try { return value.startsWith('"') ? JSON.parse(value) : value; } catch { return ''; }
@@ -119,5 +126,6 @@ export function parseNote(markdown) {
     highlights,
     page,
     notes,
+    summary,
   };
 }

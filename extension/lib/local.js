@@ -56,6 +56,7 @@ export function localStore(table, now = () => new Date(), context = async () => 
     },
     restore: (id) => change(id, {trashed: false, held: false}),
     held: async () => (await held()).length,
+    pending: async () => (await mine()).filter((r) => r.dirty && !r.held && (r.driveId || !r.trashed)).length,
     async release(alsoInDrive) {
       for (const each of await held()) {
         await apply(each.id, (r) => ({...r, held: false, modifiedTime: stamp(),

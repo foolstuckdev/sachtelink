@@ -121,6 +121,15 @@
   #composer textarea { display: block; resize: none; min-height: 36px; max-height: 30vh; }
   #composer textarea:focus-visible { outline-offset: -2px; border-color: var(--accent); }
   #composer .hint:empty { display: none; }
+  .summary { margin: 10px 0 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .summary .head { display: flex; align-items: center; justify-content: space-between; }
+  .summary h3 { margin: 0; }
+  .summary .head button { min-height: 24px; padding: 0 6px; border-color: transparent; color: var(--accent); }
+  .summary .page > :last-child, .summary .page > :last-child > :last-child { margin-bottom: 0; }
+  .reading { background: var(--hover); box-shadow: 0 0 0 4px var(--hover); border-radius: 4px; }
+  #player { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg); }
+  #player[hidden] { display: none; }
+  #player span { flex: 1; }
   .said { display: block; width: 100%; margin: 8px 0; padding: 8px 10px; border: 0; background: var(--hover); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
   .pencil { position: relative; }
   .pencil[aria-expanded=true] { background: var(--hover); color: var(--accent); }
@@ -214,5 +223,6 @@
 <div id="dock">
   <div id="toast" role="status" hidden><i></i><span></span><button></button></div>
   <div id="composer" hidden></div>
+  <div id="player" hidden></div>
 </div>
 <script type="module" src="panel.js"></script>
