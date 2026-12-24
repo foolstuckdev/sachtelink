@@ -3,6 +3,7 @@ import {summarize, readable, summaryJobs} from './summary.js';
 import {player, pickVoice, voicesReady} from './speech.js';
 
 const jobs = summaryJobs();
+const made = new Map(); // Finished here; a note opened meanwhile has not read it from the file.
 
 const STAGE = {
   start: () => 'Getting ready…',
@@ -17,26 +18,34 @@ export const cancelSummary = (id) => jobs.cancel(id);
 
 // `load` gives the saved note as it is now; `keep` stores a finished summary.
 export function summaryBox({id, make, button, article, load, keep, toast}) {
-  const box = make('div', {className: 'summary', hidden: true});
+  // Built once and updated in place, so focus stays put and changes are announced.
+  const action = button('', () => (jobs.get(id) && !jobs.get(id).failed ? jobs.cancel(id) : run()));
+  const status = make('p', {className: 'dim small', role: 'status'});
+  const problem = make('p', {className: 'dim', role: 'alert'});
+  const retry = button('Retry', () => run());
+  const body = make('div');
+  const box = make('div', {className: 'summary', hidden: true},
+    make('div', {className: 'head'}, make('h3', {textContent: 'Summary'}), action), status, problem, retry, body);
   let stored = '';
+  let shown = '';
+  const latest = () => made.get(id) ?? stored;
+  const set = (node, text) => {
+    node.hidden = !text;
+    if (node.textContent !== text) node.textContent = text;
+  };
 
   const paint = () => {
     const job = jobs.get(id);
-    const working = job && !job.failed;
-    const text = (working && job.text) || stored;
-    box.hidden = !job && !stored;
-    if (box.hidden) return box.replaceChildren();
-    const head = make('div', {className: 'head'}, make('h3', {textContent: 'Summary'}));
-    if (working) head.append(button('Cancel', () => jobs.cancel(id)));
-    else if (stored && !job) head.append(button('Redo', () => run()));
-    const rows = [head];
-    if (working) rows.push(make('p', {className: 'dim small', textContent: job.message ?? 'Getting ready…', role: 'status'}));
-    if (job?.failed) {
-      rows.push(make('p', {className: 'dim', textContent: job.failed.text, role: 'alert'}));
-      if (job.failed.retry) rows.push(button('Retry', () => run()));
-    }
-    if (text) rows.push(article(text));
-    box.replaceChildren(...rows);
+    const working = Boolean(job && !job.failed);
+    const text = (working && job.text) || latest();
+    box.hidden = !job && !latest();
+    action.textContent = working ? 'Cancel' : 'Redo';
+    action.hidden = Boolean(job?.failed) || (!working && !latest());
+    set(status, working ? job.message ?? 'Getting ready…' : '');
+    set(problem, job?.failed?.text ?? '');
+    retry.hidden = !job?.failed?.retry;
+    if (text !== shown) body.replaceChildren(...(text ? [article(text)] : []));
+    shown = text;
   };
 
   async function run() {
@@ -51,7 +60,7 @@ export function summaryBox({id, make, button, article, load, keep, toast}) {
         onText: (partial) => report({text: partial}),
       });
       await keep(id, summary);
-      stored = summary;
+      made.set(id, summary);
     });
     paint();
     box.scrollIntoView({block: 'nearest'});
@@ -60,9 +69,13 @@ export function summaryBox({id, make, button, article, load, keep, toast}) {
   jobs.watch(id, paint);
   return {
     box,
-    show(summary) { stored = summary; paint(); },
+    show(summary) {
+      stored = summary;
+      if (summary) made.delete(id); // The file has it, or something newer.
+      paint();
+    },
     ask() {
-      if (stored && !jobs.get(id)) return box.scrollIntoView({block: 'nearest'});
+      if (latest() && !jobs.get(id)) return box.scrollIntoView({block: 'nearest'});
       return run();
     },
   };
