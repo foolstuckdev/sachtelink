@@ -107,11 +107,20 @@
   textarea { min-height: 56px; max-height: 40vh; padding: 8px; resize: vertical; field-sizing: content; }
   .hint { margin: 4px 0 0; font-size: 12px; color: var(--dim); }
 
-  #toast { position: sticky; bottom: 12px; z-index: 2; margin: 8px 12px 12px; padding: 6px 6px 6px 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--hover); }
+  #toast { margin: 8px 12px 12px; padding: 6px 6px 6px 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--hover); }
   #toast span { flex: 1; overflow-wrap: anywhere; }
   #toast button { border-color: transparent; color: var(--accent); font-weight: 600; }
   #toast i { display: flex; color: var(--accent); }
   #toast.error i { color: var(--danger); }
+  #dock { position: sticky; bottom: 0; z-index: 2; }
+  #composer { padding: 8px 12px 10px; border-top: 1px solid var(--line); background: var(--bg); }
+  #composer textarea { display: block; resize: none; min-height: 36px; max-height: 30vh; }
+  #composer textarea:focus-visible { outline-offset: -2px; border-color: var(--accent); }
+  #composer .hint:empty { display: none; }
+  .said { display: block; width: 100%; margin: 8px 0; padding: 8px 10px; border: 0; background: var(--hover); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pencil { position: relative; }
+  .pencil[aria-expanded=true] { background: var(--hover); color: var(--accent); }
+  .pencil.has::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
   .icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-color: transparent; }
 </style>
 <h1 class="sr">Satchelink</h1>
@@ -194,5 +203,8 @@
     </div>
   </section>
 </main>
-<div id="toast" role="status" hidden><i></i><span></span><button></button></div>
+<div id="dock">
+  <div id="toast" role="status" hidden><i></i><span></span><button></button></div>
+  <div id="composer" hidden></div>
+</div>
 <script type="module" src="panel.js"></script>

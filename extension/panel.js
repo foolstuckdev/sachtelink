@@ -23,6 +23,7 @@ const BIN = icon('M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4');
 const BACK = icon('M10 3L5 8l5 5');
 const DOWN = icon('M8 2.5v7.5M4.5 7L8 10.5 11.5 7M3 13.5h10');
 const CHECK = icon('M3 8.5l3.5 3.5L13 4.5');
+const PENCIL = icon('M10.5 2.5l3 3L6 13H3v-3zM9 4l3 3');
 const ALERT = icon('M8 2.5l6 11H2zM8 6.5v3.2M8 11.7v.1');
 
 let saves = [];
@@ -219,6 +220,8 @@ function go(next) {
   el('here').hidden = el('browse').hidden = next !== 'library';
   el('welcome').hidden = next !== 'welcome';
   el('note').hidden = next !== 'note';
+  el('composer').hidden = true;
+  el('composer').replaceChildren();
   el('prefs').hidden = next !== 'settings';
   scrollTo(0, next === 'library' ? place.scroll : 0);
 }
@@ -342,7 +345,31 @@ async function show(save) {
   const draft = left === undefined ? undefined : mergeNotes(undefined, left, note.notes);
   let shown = note.notes; // What the box was last in step with.
 
-  const notes = make('textarea', {id: 'notes', rows: 2, value: draft ?? note.notes, placeholder: 'Why did you save this?', ariaLabel: 'Your notes'});
+  const notes = make('textarea', {id: 'notes', rows: 2, value: draft ?? note.notes, placeholder: 'Add a note', ariaLabel: 'Your note'});
+  // Closed, the note is read under the date; open, it is written at the bottom.
+  const compose = (opened) => {
+    el('composer').hidden = !opened;
+    writing.ariaExpanded = String(opened);
+    paint();
+    if (opened) notes.focus();
+  };
+  const writing = tool(PENCIL, 'Note', () => compose(el('composer').hidden), 'pencil');
+  const said = make('button', {className: 'said', title: 'Edit note'});
+  said.addEventListener('click', () => compose(true));
+  const paint = () => {
+    said.textContent = notes.value.trim();
+    said.hidden = !said.textContent || !el('composer').hidden;
+    writing.classList.toggle('has', Boolean(said.textContent));
+  };
+  notes.addEventListener('keydown', (e) => {
+    const done = e.key === 'Escape' || ((e.metaKey || e.ctrlKey) && e.key === 'Enter');
+    if (!done) return;
+    e.preventDefault();
+    e.stopPropagation(); // Escape here closes the note, not the page.
+    keeper.flush();
+    compose(false);
+    writing.focus();
+  });
   const hint = make('p', {className: 'hint', role: 'status'});
   const keeper = autosave({
     id: save.id,
@@ -357,6 +384,7 @@ async function show(save) {
       }, deps);
       shown = next;
       if (next !== value.trim() && notes.value === value) notes.value = next;
+      paint();
       requestSync();
     }),
     onState: (state, error) => {
@@ -364,16 +392,18 @@ async function show(save) {
         : `Not saved yet. Kept on this device. ${friendly(error).text}`;
     },
   });
-  notes.addEventListener('input', () => attempt(() => keeper.change(notes.value)));
+  notes.addEventListener('input', () => { paint(); attempt(() => keeper.change(notes.value)); });
   notes.addEventListener('blur', () => keeper.flush());
   if (draft !== undefined) attempt(async () => { await keeper.change(draft); await keeper.flush(); });
   open = {autosave: keeper, id: save.id, async pulled() {
     const latest = parseNote(await readSave(save.id, deps)).notes;
     if (notes.value.trim() === shown) notes.value = shown = latest; // Untouched: just show it.
+    paint();
   }};
   if (left !== undefined) attempt(() => chrome.storage.local.remove(keys.slice(1)));
 
   bar.append(
+    writing,
     tool(DOWN, 'Export this save', (self) => busy(self, '', async () => {
       await keeper.flush();
       download(save.name, await readSave(save.id, deps));
@@ -387,11 +417,12 @@ async function show(save) {
     make('p', {className: 'dim'},
       ...(note.url ? [make('a', {href: note.url, textContent: site(note.url), title: note.url, target: '_blank', rel: 'noreferrer'}), ' · '] : []),
       `${dayLabel(when)}, ${timeLabel(when)}`),
-    notes,
-    hint,
+    said,
     ...note.highlights.map((text) => make('blockquote', {textContent: text})),
     body,
   );
+  el('composer').replaceChildren(notes, hint);
+  compose(false);
   if (note.page) body.append(article(note.page));
   else if (isXPost(note.url)) await fillPostText(body, save, note.url);
   else body.append(dim('Link only. Press Save on the page to add its text.'));
