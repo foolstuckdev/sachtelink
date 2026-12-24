@@ -25,7 +25,7 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - One note per link: saving it again writes only new highlights or changed page text, and
   identical extra copies are moved to Drive's trash.
 - Saving a page also keeps its text (Chrome asks once per site).
-- X posts and articles: in **Settings** (the sliders button at the bottom of the panel), turn on
+- X posts and articles: in **Settings** (the sliders button at the top of the panel), turn on
   **Text of X posts** and approve Firecrawl once. Saving a post then asks Firecrawl for its text by its public link (1 credit; a repeat
   within 30 days can come from their cache). No X page is read and your X login is not used.
 - Chrome calls the `tabs` permission "Read your browsing history". The extension reads only
@@ -44,3 +44,5 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - Notes save as you type; a copy stays on this computer until Drive has it.
 - Deleting moves the file to Drive trash, with Undo.
 - Shortcuts: `Alt+Shift+L` opens the panel, `Alt+Shift+S` saves the page. Change them at `chrome://extensions/shortcuts`.
+- The panel shows one screen at a time. **Export all saves** and the Drive folder link are in Settings.
+- Opening an X post that was saved without its text fetches it then, if post text is on (1 credit).

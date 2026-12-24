@@ -21,7 +21,13 @@ let saves = [];
 let loaded = false;
 let signedOut = false;
 let tab; // Kept up to date, so Save can ask for site access the moment it is clicked.
-let open; // The save being read: {autosave, id, scroll}.
+let open; // The save being read: {autosave, id}.
+let screen = 'library';
+let visit = 0; // Goes up on every move, so a slow load cannot paint over a newer screen.
+let place = {scroll: 0, id: ''}; // Where you were in the library.
+const tried = new Set(); // Posts already asked for, so a failure does not spend credits again.
+let writes = Promise.resolve(); // One change to a note at a time.
+const inTurn = (work) => (writes = writes.catch(() => {}).then(work));
 let fade;
 let deps = drive(false); // Quiet until you ask to sign in.
 
@@ -127,7 +133,6 @@ async function renderStatus() {
   if (saving) fade = setTimeout(() => attempt(renderStatus), 125_000);
   el('folder').hidden = !state.folderId || signedOut;
   el('folder').href = `https://drive.google.com/drive/folders/${encodeURIComponent(state.folderId ?? '')}`;
-  el('account').textContent = state.email && !signedOut ? `Saving to ${state.email}` : '';
 }
 
 function row(save) {
@@ -155,7 +160,8 @@ function renderList() {
     ? (found.length ? `${found.length} of ${saves.length}` : `No save matches "${el('search').value.trim()}".`)
     : `${saves.length} saved`;
   el('empty').hidden = saves.length > 0 || signedOut;
-  el('search').hidden = saves.length === 0;
+  el('search').hidden = saves.length < 6; // Nothing to search through yet.
+  el('count').hidden = !el('search').value.trim();
   el('export').hidden = saves.length === 0;
 }
 
@@ -182,44 +188,53 @@ async function refresh() {
     const {text, action} = friendly(error);
     signedOut = action === 'signin';
     el('signedout').hidden = !signedOut;
-    el('search').hidden = saves.length === 0;
+    el('search').hidden = saves.length < 6;
+    el('count').hidden = signedOut;
     el('count').textContent = signedOut ? '' : `Couldn't load your saves.`;
     if (!signedOut) toast(text, 'Try again', refresh);
   }
   await renderStatus();
 }
 
-// Settings is a view of this panel, like reading a save.
-async function showSettings() {
-  if (open) await back();
-  el('browse').hidden = true;
-  el('prefs').hidden = false;
-  scrollTo(0, 0);
-  el('prefsTitle').focus();
-  await renderSettings();
+// The only place a screen is shown or hidden, so two can never show at once.
+function go(next) {
+  if (screen === 'library') place.scroll = scrollY;
+  screen = next;
+  visit++;
+  el('here').hidden = el('browse').hidden = next !== 'library';
+  el('note').hidden = next !== 'note';
+  el('prefs').hidden = next !== 'settings';
+  scrollTo(0, next === 'library' ? place.scroll : 0);
 }
 
-function closeSettings() {
-  el('prefs').hidden = true;
-  el('browse').hidden = false;
-  el('settings').focus();
+// Leaving a note sends what you typed; the screen changes without waiting for it.
+function leave() {
+  const sent = open?.autosave.flush();
+  open = undefined;
+  return sent;
 }
 
 async function back() {
-  const {autosave: saving, id, scroll} = open ?? {};
-  open = undefined;
-  el('note').hidden = true;
-  el('browse').hidden = false;
-  scrollTo(0, scroll ?? 0);
-  el('list').querySelector(`[data-id="${CSS.escape(id ?? '')}"]`)?.focus({preventScroll: true});
-  await saving?.flush();
+  const from = screen;
+  const sent = leave();
+  go('library');
+  if (from === 'settings') el('settings').focus();
+  else el('list').querySelector(`[data-id="${CSS.escape(place.id)}"]`)?.focus({preventScroll: true});
+  await sent;
   await refresh();
+}
+
+async function showSettings() {
+  attempt(leave);
+  go('settings');
+  el('prefsTitle').focus();
+  await renderSettings();
 }
 
 async function trash(save) {
   await open?.autosave.flush();
   await trashSave(save.id, deps);
-  if (open) await back();
+  if (screen === 'note') await back();
   else await refresh();
   toast(`Moved "${save.title}" to Drive trash.`, 'Undo', async () => {
     await restoreSave(save.id, deps);
@@ -228,66 +243,71 @@ async function trash(save) {
 }
 
 const send = (...args) => fetch(...args);
-const firecrawlDeps = {storage: chrome.storage.local, fetch: send};
-const getPostText = (url) => withCredential(firecrawlDeps, (key) => fetchPost(url, key, send));
+const getPostText = (url) => withCredential({storage: chrome.storage.local, fetch: send}, (key) => fetchPost(url, key, send));
+const dim = (textContent) => make('p', {className: 'dim', textContent, role: 'status'});
 
-// Fetches the text of an earlier save, without going back to the post.
-async function postTextOffer(save, note) {
-  const {firecrawlAuth, firecrawlKey} = await chrome.storage.local.get(['firecrawlAuth', 'firecrawlKey']);
-  if (!firecrawlAuth && !firecrawlKey) {
-    return [make('p', {className: 'dim', textContent: 'Only the link was saved. To keep post text, turn it on in Settings.'}), button('Open Settings', showSettings)];
-  }
-  const why = make('p', {className: 'dim', role: 'status', textContent: 'Only the link was saved. Getting the text uses 1 Firecrawl credit.'});
-  const get = make('button', {textContent: 'Get post text', className: 'primary'});
-  get.addEventListener('click', () => busy(get, 'Getting text…', async () => {
-    try {
-      await open?.autosave.flush();
-      await addPostText({id: save.id, url: note.url}, {...deps, fetchPost: getPostText});
-      await show(save);
-    } catch (error) {
-      why.textContent = error.message; // Said here, next to the button.
-    }
-  }));
-  return [why, get];
-}
-
-function pageSection(note) {
-  if (!note.page) {
-    return [make('p', {className: 'dim', textContent: 'Only the link was saved. Open the page and press Save to add its text.'})];
-  }
-  const box = make('div', {className: 'page short'});
+function article(page) {
+  const box = make('div', {className: 'page'});
   let list;
-  for (const {type, text} of blocks(note.page)) {
+  for (const {type, text} of blocks(page)) {
     if (type !== 'li') list = undefined;
     if (type === 'li') {
       if (!list) box.append(list = make('ul'));
       list.append(make('li', {textContent: text}));
     } else box.append(make(type === 'h' ? 'h4' : 'p', {textContent: text}));
   }
-  const more = button('Show all', () => {
-    const short = box.classList.toggle('short');
-    more.textContent = short ? 'Show all' : 'Show less';
-    more.ariaExpanded = String(!short);
-  });
-  more.ariaExpanded = 'false';
-  return [make('h3', {textContent: 'Page text'}), box, more];
+  return box;
+}
+
+// A post saved without its text gets it on opening, once Firecrawl is on.
+async function fillPostText(box, save, url) {
+  const {firecrawlAuth, firecrawlKey} = await chrome.storage.local.get(['firecrawlAuth', 'firecrawlKey']);
+  if (!firecrawlAuth && !firecrawlKey) {
+    box.replaceChildren(dim('Only the link is saved.'), button('Turn on post text', showSettings));
+    return;
+  }
+  const again = () => { tried.delete(save.id); return fillPostText(box, save, url); };
+  if (tried.has(save.id)) {
+    box.replaceChildren(dim("The post's text couldn't be fetched."), button('Try again', again));
+    return;
+  }
+  tried.add(save.id);
+  box.replaceChildren(dim('Getting the post text…'));
+  try {
+    let text;
+    const fetched = await getPostText(url);
+    await inTurn(() => addPostText({id: save.id, url}, {...deps, fetchPost: async () => (text = fetched)}));
+    tried.delete(save.id);
+    box.replaceChildren(article(text));
+  } catch (error) {
+    box.replaceChildren(dim(error.message), button('Try again', again));
+  }
 }
 
 async function show(save) {
-  const scroll = scrollY;
-  await open?.autosave.flush();
+  attempt(leave);
+  place.id = save.id;
+  go('note');
+  const here = visit;
+  const bar = make('div', {className: 'bar'}, button('← Back', back), make('span', {className: 'spacer'}));
+  const heading = make('h2', {textContent: save.title, tabIndex: -1});
+  el('note').replaceChildren(bar, heading, dim('Opening…'));
+  heading.focus();
+
+  await writes.catch(() => {});
   const markdown = await readSave(save.id, deps);
-  const note = parseNote(markdown);
   const key = `draft:${save.id}`;
   const draft = (await chrome.storage.local.get(key))[key]; // Typing that never reached Drive.
+  if (here !== visit) return; // You have moved on.
+  const note = parseNote(markdown);
 
-  const notes = make('textarea', {id: 'notes', value: draft ?? note.notes, placeholder: 'Why did you save this?'});
-  const hint = make('p', {className: 'hint', textContent: 'Saved to Drive as you type.', role: 'status'});
+  const notes = make('textarea', {id: 'notes', rows: 2, value: draft ?? note.notes, placeholder: 'Why did you save this?', ariaLabel: 'Your notes'});
+  const hint = make('p', {className: 'hint', role: 'status'});
   const keeper = autosave({
     id: save.id,
     storage: chrome.storage.local,
     // Read again first, so text highlighted since opening is kept.
-    write: async (value) => updateSave(save.id, setNotes(await readSave(save.id, deps), value), deps),
+    write: (value) => inTurn(async () => updateSave(save.id, setNotes(await readSave(save.id, deps), value), deps)),
     onState: (state, error) => {
       hint.textContent = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved ✓'
         : `Not in Drive yet, but kept on this computer. ${friendly(error).text}`;
@@ -296,35 +316,30 @@ async function show(save) {
   notes.addEventListener('input', () => attempt(() => keeper.change(notes.value)));
   notes.addEventListener('blur', () => keeper.flush());
   if (draft !== undefined) attempt(async () => { await keeper.change(draft); await keeper.flush(); });
+  open = {autosave: keeper, id: save.id};
 
-  const heading = make('h2', {textContent: save.title, tabIndex: -1});
+  bar.append(
+    button('Export', (self) => busy(self, 'Exporting…', async () => {
+      await keeper.flush();
+      download(save.name, await readSave(save.id, deps));
+    })),
+    deleter('', 'Delete', save.title, () => trash(save)));
   const when = note.saved ? new Date(note.saved) : new Date(save.createdTime);
-  const exporting = button('Export', (self) => busy(self, 'Exporting…', async () => {
-    await keeper.flush();
-    download(save.name, await readSave(save.id, deps));
-  }));
+  const body = make('div');
   el('note').replaceChildren(
-    make('div', {className: 'bar'},
-      button('← Back', back),
-      make('span', {className: 'spacer'}),
-      exporting,
-      deleter('', 'Delete', save.title, () => trash(save))),
+    bar,
     heading,
     make('p', {className: 'dim'},
       ...(note.url ? [make('a', {href: note.url, textContent: site(note.url), title: note.url, target: '_blank', rel: 'noreferrer'}), ' · '] : []),
-      `Saved ${dayLabel(when).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}, ${timeLabel(when)}`),
-    make('h3', {}, make('label', {htmlFor: 'notes', textContent: 'Your notes'})),
+      `${dayLabel(when)}, ${timeLabel(when)}`),
     notes,
     hint,
-    ...(note.highlights.length ? [make('h3', {textContent: 'Highlights'}), ...note.highlights.map((text) => make('blockquote', {textContent: text}))] : []),
-    ...(!note.page && isXPost(note.url) ? await postTextOffer(save, note) : pageSection(note)),
+    ...note.highlights.map((text) => make('blockquote', {textContent: text})),
+    body,
   );
-  open = {autosave: keeper, id: save.id, scroll};
-  el('browse').hidden = true;
-  el('prefs').hidden = true;
-  el('note').hidden = false;
-  scrollTo(0, 0);
-  heading.focus();
+  if (note.page) body.append(article(note.page));
+  else if (isXPost(note.url)) await fillPostText(body, save, note.url);
+  else body.append(dim('Only the link is saved. Open the page and press Save to add its text.'));
 }
 
 el('save').addEventListener('click', () => attempt(async () => {
@@ -341,19 +356,15 @@ el('export').addEventListener('click', (e) => attempt(() => busy(e.currentTarget
   toast(`Exported ${saves.length} saves.`, undefined, undefined, 4000);
 })));
 el('settings').addEventListener('click', () => attempt(showSettings));
-el('prefsBack').addEventListener('click', closeSettings);
+el('prefsBack').addEventListener('click', () => attempt(back));
 wireSettings({onDriveConnected: refresh});
 el('search').addEventListener('input', renderList);
 
 document.addEventListener('keydown', (e) => {
   const typing = e.target.matches('input, textarea');
-  if (!el('prefs').hidden) {
-    if (e.key === 'Escape') closeSettings();
-    return;
-  }
-  if (open) {
+  if (screen !== 'library') {
     if (e.key === 'Escape') attempt(back);
-    else if ((e.metaKey || e.ctrlKey) && ['s', 'Enter'].includes(e.key)) { e.preventDefault(); open.autosave.flush(); }
+    else if (open && (e.metaKey || e.ctrlKey) && ['s', 'Enter'].includes(e.key)) { e.preventDefault(); open.autosave.flush(); }
     return;
   }
   if (e.key === '/' && !typing) { e.preventDefault(); el('search').focus(); }

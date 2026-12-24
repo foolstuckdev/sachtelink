@@ -49,7 +49,7 @@
   .row:focus-visible { outline-offset: -2px; }
   .row .name { display: block; overflow-wrap: anywhere; }
   .row .meta { display: block; font-size: 12px; color: var(--dim); }
-  .bin { position: absolute; right: 8px; bottom: 6px; display: flex; align-items: center; justify-content: center; min-width: 30px; background: var(--bg) !important; opacity: 0; pointer-events: none; }
+  .bin { position: absolute; right: 8px; bottom: 6px; display: flex; align-items: center; justify-content: center; min-width: 30px; border-color: transparent; background: var(--bg) !important; opacity: 0; pointer-events: none; }
   li.save:hover .bin, li.save:focus-within .bin { opacity: 1; pointer-events: auto; }
   .armed { color: var(--danger); border-color: var(--danger); white-space: nowrap; }
   .empty { padding: 12px; }
@@ -66,17 +66,14 @@
   .page { overflow-wrap: anywhere; }
   .page p, .page li { margin: 0 0 8px; white-space: pre-wrap; line-height: 1.6; }
   .page h4 { margin: 14px 0 6px; font-size: 13px; }
-  .page.short { max-height: 9.6em; overflow: hidden; mask-image: linear-gradient(#000 60%, transparent); }
   .page ul { list-style: disc; padding-left: 18px; }
-  textarea { min-height: 96px; padding: 8px; resize: vertical; }
+  textarea { min-height: 56px; max-height: 40vh; padding: 8px; resize: vertical; field-sizing: content; }
   .hint { margin: 4px 0 0; font-size: 12px; color: var(--dim); }
 
-  #toast { position: sticky; bottom: 46px; z-index: 2; margin: 8px 12px; padding: 8px 10px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--hover); }
+  #toast { position: sticky; bottom: 8px; z-index: 2; margin: 8px 12px; padding: 8px 10px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--hover); }
   #toast span { flex: 1; overflow-wrap: anywhere; }
-  footer { position: sticky; bottom: 0; display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg); }
-  #account { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--dim); }
-  .icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 6px; color: inherit; }
-  a.icon:hover { background: var(--hover); }
+  .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+  .icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-color: transparent; }
 </style>
 <h1 class="sr">Satchelink</h1>
 <header id="here">
@@ -86,6 +83,7 @@
       <p id="pageSite" class="one"></p>
     </div>
     <button id="save" class="primary" disabled>Save</button>
+    <button id="settings" class="icon" aria-label="Settings" title="Settings"><svg viewBox="0 0 16 16"><path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7"/><circle cx="10.75" cy="4.5" r="1.75"/><circle cx="5.25" cy="11.5" r="1.75"/></svg></button>
   </div>
   <p id="status" role="status"></p>
 </header>
@@ -109,27 +107,24 @@
   <section id="prefs" hidden aria-labelledby="prefsTitle">
     <div class="bar"><button id="prefsBack">← Back</button></div>
     <h2 id="prefsTitle" tabindex="-1">Settings</h2>
-    <h3>Where your saves go</h3>
-    <p class="dim">A Satchelink folder in your Google Drive.</p>
+    <h3>Google Drive</h3>
     <p id="driveState" role="status"></p>
     <button id="drive" class="primary" hidden>Connect Google Drive</button>
+    <div class="actions">
+      <a id="folder" target="_blank" hidden>Open folder ↗</a>
+      <button id="export" hidden>Export all saves</button>
+    </div>
     <h3>Text of X posts</h3>
-    <p class="dim">Saves a post's words along with its link. A service called Firecrawl fetches them: it gets the post's public link, and each post uses 1 of your Firecrawl credits.</p>
+    <p class="dim">Firecrawl reads it from the post's public link. 1 credit per post.</p>
     <p id="textState" role="status"></p>
     <button id="on" class="primary" hidden>Turn on</button>
     <button id="off" hidden>Turn off</button>
     <details id="advanced">
-      <summary>Advanced: use an API key instead</summary>
+      <summary>Use an API key instead</summary>
       <input id="key" type="password" placeholder="fc-…" autocomplete="off" aria-label="Firecrawl API key">
       <button id="keep">Save key</button>
     </details>
   </section>
 </main>
 <div id="toast" role="status" hidden><span></span><button></button></div>
-<footer>
-  <p id="account" class="one"></p>
-  <a id="folder" class="icon" target="_blank" aria-label="Open Drive folder" title="Open Drive folder" hidden><svg viewBox="0 0 16 16"><path d="M1.75 4.25a1 1 0 0 1 1-1h3l1.5 1.75h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></a>
-  <button id="export" class="icon" aria-label="Export all saves" title="Export all saves" hidden><svg viewBox="0 0 16 16"><path d="M8 2v8M4.75 7 8 10.25 11.25 7M2.5 13.5h11"/></svg></button>
-  <button id="settings" class="icon" aria-label="Settings" title="Settings"><svg viewBox="0 0 16 16"><path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7"/><circle cx="10.75" cy="4.5" r="1.75"/><circle cx="5.25" cy="11.5" r="1.75"/></svg></button>
-</footer>
 <script type="module" src="panel.js"></script>
