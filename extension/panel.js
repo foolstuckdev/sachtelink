@@ -3,6 +3,7 @@ import {listSaves, readSave, trashSave, updateSave} from './lib/drive.js';
 import {describe, exportAll, extraCopies, removeCopies} from './lib/library.js';
 import {parseNote, setNotes, sameLink, wantsPageText} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
+import {isXPost} from './lib/xpost.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -112,7 +113,7 @@ async function show(save) {
     ...(note.text ? [make('blockquote', {textContent: note.text})] : []),
     note.page
       ? make('div', {className: 'page', textContent: note.page})
-      : make('p', {className: 'muted', textContent: wantsPageText(note.url) ? 'No page text yet. Open the page and press Save.' : 'Text is not taken from X. Paste it below.'}),
+      : make('p', {className: 'muted', textContent: isXPost(note.url) ? 'No post text yet. Add a key under Text of X posts, then press Save on the post.' : 'No page text yet. Open the page and press Save.'}),
     make('p', {textContent: 'Your notes'}),
     notes,
     make('div', {className: 'actions'},
@@ -144,4 +145,21 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 chrome.tabs.onActivated.addListener(() => attempt(renderStatus));
 chrome.tabs.onUpdated.addListener((id, change) => { if (change.url) attempt(renderStatus); });
+async function renderKey() {
+  const {firecrawlKey} = await chrome.storage.local.get('firecrawlKey');
+  el('keyState').textContent = firecrawlKey ? 'Key saved ✓' : 'No key yet.';
+  el('forget').hidden = !firecrawlKey;
+}
+el('keep').addEventListener('click', () => attempt(async () => {
+  const key = el('key').value.trim();
+  if (!key) return;
+  await chrome.storage.local.set({firecrawlKey: key});
+  el('key').value = ''; // Never shown again.
+  await renderKey();
+}));
+el('forget').addEventListener('click', () => attempt(async () => {
+  await chrome.storage.local.remove('firecrawlKey');
+  await renderKey();
+}));
+await attempt(renderKey);
 await attempt(refresh);

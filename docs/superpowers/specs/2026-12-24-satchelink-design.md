@@ -10,7 +10,8 @@ how browser extensions work.
   The toolbar button opens Chrome's side panel: save the current
   page, list, read, add notes, export, move to trash and clear extra copies. Opening it
   saves nothing. One note per link. Saving a page keeps its text, with per-site
-  permission; never on X. Needs the `sidePanel` and `tabs` permissions; the
+  permission. X pages are never read; with the user's Firecrawl key, a saved X post's
+  public link is sent to Firecrawl (ScrapeCreators x/post) for its text. Needs the `sidePanel` and `tabs` permissions; the
   tab's address and title are read only to save it or to mark it as already saved.
 - Each save is one Markdown file (title, link, selected text, date) in a
   `Satchelink` folder in Google Drive.

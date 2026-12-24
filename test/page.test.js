@@ -42,6 +42,7 @@ test('a copy with page text the kept one lacks survives', async () => {
 function deps(result) {
   const saved = [], notes = [], read = [];
   return {saved, notes, read, progress: async () => {}, remember: async () => {}, now: () => new Date(2026, 11, 24),
+    fetchPost: async () => '',
     readPage: async (id) => { read.push(id); return 'body'; },
     save: async (f) => { saved.push(f); return result; }, notify: async (title, message) => { notes.push(message); }};
 }

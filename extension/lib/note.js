@@ -76,7 +76,7 @@ const join = (body, page, notes) =>
   `${body.trimEnd()}\n${page ? `${PAGE}\n${page}\n` : ''}${notes ? `${NOTES}\n${notes}\n` : ''}`;
 const quote = (text) => text.split(/\r?\n/).map((line) => `> ${line}`).join('\n');
 // A heading in the page's own text must not pass for one of ours.
-const plain = (page) => page.replace(/\r\n/g, '\n').replace(/^(#{1,6} )/gm, '\\$1').trim();
+const plain = (page) => page.replace(/\r\n/g, '\n').replace(/^## Notes$/gm, '\\## Notes').trim();
 
 export function setNotes(markdown, notes) {
   const [body, page] = split(markdown);

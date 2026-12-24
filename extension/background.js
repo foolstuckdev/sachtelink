@@ -1,19 +1,31 @@
 import {buildItem, fileName, toMarkdown, setPage, wantsPageText} from './lib/note.js';
 import {accountEmail} from './lib/drive.js';
 import {saveNote} from './lib/library.js';
+import {isXPost, fetchPost} from './lib/xpost.js';
 import {cached} from './lib/auth.js';
 import {saving, saved, failed} from './lib/state.js';
 
-export async function handle(info, tab, {save, readPage, progress, remember, notify, now}) {
+export async function handle(info, tab, {save, readPage, fetchPost, progress, remember, notify, now}) {
   try {
     await progress();
     await remember((state) => saving(state, 'Saving', Date.now()));
     const item = buildItem({...info, tabTitle: tab?.title}, now());
-    // Only the page you are saving is read, never the target of a link.
-    const page = !info.linkUrl && wantsPageText(item.url) ? await readPage(tab?.id) : '';
+    // X posts are looked up by their link. Elsewhere only the page you are on is read.
+    let page = '';
+    let missing = '';
+    if (isXPost(item.url)) {
+      try {
+        page = await fetchPost(item.url);
+      } catch (error) {
+        missing = ` (without text: ${error.message})`; // The link is still saved.
+      }
+    } else if (!info.linkUrl && wantsPageText(item.url)) {
+      page = await readPage(tab?.id);
+    }
     const result = await save({name: fileName(item), content: setPage(toMarkdown(item), page), url: item.url, text: item.text, page});
-    await remember((state) => saved(state, item, result, Date.now()));
-    await notify('Saved to Satchelink', !result?.existing ? item.title : `${result.updated ? 'Updated' : 'Already saved'}: ${item.title}`);
+    await remember((state) => saved(state, {...item, title: item.title + missing}, result, Date.now()));
+    const what = !result?.existing ? item.title : `${result.updated ? 'Updated' : 'Already saved'}: ${item.title}`;
+    await notify('Saved to Satchelink', what + missing);
   } catch (error) {
     console.warn('[satchelink] not saved:', error.message);
     await remember((state) => failed(state, error.message, Date.now()));
@@ -58,6 +70,12 @@ export function chromeDeps() {
       chrome.action.setTitle({title: 'Satchelink: saving'});
     },
     remember,
+    fetchPost: async (url) => {
+      const {firecrawlKey} = await chrome.storage.local.get('firecrawlKey');
+      if (!firecrawlKey) return '';
+      step('asking Firecrawl for the post');
+      return fetchPost(url, firecrawlKey, (...args) => fetch(...args));
+    },
     readPage: async (tabId) => {
       try {
         const [{result}] = await chrome.scripting.executeScript({target: {tabId}, func: pageText});

@@ -4,7 +4,7 @@ import {handle, chromeDeps} from '../extension/background.js';
 function deps(save = async () => {}) {
   const saved = [], notes = [];
   const changes = [];
-  return {saved, notes, changes, readPage: async () => '', remember: async (change) => { changes.push(change({})); }, progress: async () => { notes.push({title: 'Saving'}); }, save: async (f) => { saved.push(f); await save(); },
+  return {saved, notes, changes, readPage: async () => '', fetchPost: async () => '', remember: async (change) => { changes.push(change({})); }, progress: async () => { notes.push({title: 'Saving'}); }, save: async (f) => { saved.push(f); await save(); },
     notify: async (title, message) => { notes.push({title, message}); }, now: () => new Date(2026, 11, 24, 12)};
 }
 test('saves and confirms', async () => {
@@ -29,7 +29,7 @@ test('save failure is reported', async () => {
 test('manifest asks for no more than needed', () => {
   const m = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));
   assert.deepEqual(m.permissions, ['contextMenus', 'activeTab', 'scripting', 'identity', 'notifications', 'storage', 'sidePanel', 'tabs']);
-  assert.deepEqual(m.host_permissions, ['https://www.googleapis.com/*']);
+  assert.deepEqual(m.host_permissions, ['https://www.googleapis.com/*', 'https://api.firecrawl.dev/*']);
   assert.deepEqual(m.oauth2.scopes, ['https://www.googleapis.com/auth/drive.file']);
   assert.equal(m.content_scripts, undefined);
   assert.equal(m.action.default_popup, undefined);

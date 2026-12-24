@@ -24,7 +24,10 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
   trash (recoverable there for 30 days).
 - One note per link: saving it again writes only new highlights or changed page text, and
   identical extra copies are moved to Drive's trash.
-- Saving a page also keeps its text (Chrome asks once per site). Never on X.
+- Saving a page also keeps its text (Chrome asks once per site).
+- X posts and articles: paste a Firecrawl API key under **Text of X posts** in the panel.
+  Saving a post then asks Firecrawl for its text by its public link (1 credit; a repeat
+  within 30 days can come from their cache). No X page is read and your X login is not used.
 - Chrome calls the `tabs` permission "Read your browsing history". The extension reads only
   the current tab's address and title, to save it or mark it as already saved.
 - On X, right-click a post's **time** (for example "2h") to save that post.
