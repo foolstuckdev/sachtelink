@@ -77,7 +77,41 @@ export async function fetchPost(address, key, fetch) {
     const reason = result?.error?.message ?? body?.error ?? res.statusText;
     throw new Error(`Firecrawl: ${res.ok ? '' : `${res.status} `}${reason || 'no post came back'}`);
   }
-  return postText(result.data);
+  return embedImages(postText(result.data), fetch);
+}
+
+// Drive takes a file this size in one upload. Images past it stay as links.
+const ROOM = 3_500_000;
+
+async function dataUrl(url, fetch, room) {
+  try {
+    const res = await fetch(url, {signal: AbortSignal.timeout(30_000)});
+    const type = res.headers.get('Content-Type')?.split(';')[0] ?? '';
+    if (!res.ok || !/^image\/(png|jpeg|gif|webp)$/.test(type)) return undefined;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length > room) return undefined;
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return {data: `data:${type};base64,${btoa(binary)}`, size: bytes.length};
+  } catch {
+    return undefined; // The link is still there.
+  }
+}
+
+// Copies X's images into the text, so the save is whole even if the post goes.
+export async function embedImages(text, fetch) {
+  let room = ROOM;
+  const data = [];
+  let out = text;
+  for (const [line, url] of text.matchAll(/^!\[\]\((https:\/\/pbs\.twimg\.com\/[^\s)]+)\)$/gm)) {
+    const image = await dataUrl(url, fetch, room);
+    if (!image) continue;
+    room -= image.size;
+    const name = `img${data.length + 1}`;
+    data.push(`[${name}]: ${image.data}`);
+    out = out.replace(line, `![][${name}]`);
+  }
+  return data.length ? `${out}\n\n${data.join('\n')}` : out;
 }
 
 // Held on this computer only until it is in Drive, so a failed write does not cost a second credit.
@@ -86,7 +120,7 @@ export async function keptText(url, storage, fetchIt) {
   const held = (await storage.get(key))[key];
   if (held) return held;
   const text = await fetchIt();
-  if (text) await storage.set({[key]: text});
+  if (text) await storage.set({[key]: text}).catch(() => {}); // Too big to hold: carry on.
   return text;
 }
 export const forgetText = (url, storage) => storage.remove(`posttext:${url}`);

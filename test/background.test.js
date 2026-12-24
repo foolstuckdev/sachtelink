@@ -29,7 +29,7 @@ test('save failure is reported', async () => {
 test('manifest asks for no more than needed', () => {
   const m = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));
   assert.deepEqual(m.permissions, ['contextMenus', 'activeTab', 'scripting', 'identity', 'notifications', 'storage', 'sidePanel', 'tabs']);
-  assert.deepEqual(m.host_permissions, ['https://www.googleapis.com/*', 'https://api.firecrawl.dev/*', 'https://www.firecrawl.dev/*']);
+  assert.deepEqual(m.host_permissions, ['https://www.googleapis.com/*', 'https://api.firecrawl.dev/*', 'https://www.firecrawl.dev/*', 'https://pbs.twimg.com/*']);
   assert.deepEqual(m.oauth2.scopes, ['https://www.googleapis.com/auth/drive.file']);
   assert.equal(m.content_scripts, undefined);
   assert.equal(m.action.default_popup, undefined);

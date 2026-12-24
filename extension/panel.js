@@ -250,7 +250,7 @@ const dim = (textContent) => make('p', {className: 'dim', textContent, role: 'st
 const rich = (text) => inline(text).map(({text: words, bold, href}) =>
   href ? make('a', {href, textContent: words, target: '_blank', rel: 'noreferrer'}) : bold ? make('strong', {textContent: words}) : words);
 
-// Images stay where X keeps them; if one is gone, its address is left in place.
+// Copied images are in the note; any that could not be copied still point at X.
 function picture(src) {
   const node = make('img', {src, alt: 'Image from the saved page', loading: 'lazy', referrerPolicy: 'no-referrer'});
   node.addEventListener('error', () => node.replaceWith(make('a', {href: src, textContent: 'Image unavailable', target: '_blank', rel: 'noreferrer'})));

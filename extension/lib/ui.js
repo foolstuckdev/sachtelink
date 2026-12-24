@@ -24,7 +24,10 @@ export function blocks(text) {
   const out = [];
   let open; // The paragraph being read.
   let code;
-  for (const line of text.split('\n')) {
+  // Images copied into the text keep their data at the bottom.
+  const copies = new Map();
+  const body = text.replace(/^\[(img\d+)\]: (data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/gm, (_, name, data) => (copies.set(name, data), ''));
+  for (const line of body.split('\n')) {
     if (line.startsWith('```')) {
       if (code) code = undefined;
       else out.push(code = {type: 'code', text: ''});
@@ -36,7 +39,8 @@ export function blocks(text) {
     const heading = line.match(/^(#{1,6}) +(.*)$/);
     const item = line.match(/^\s*(?:([-*])|\d+\.) +(.*)$/);
     const quote = line.match(/^> ?(.*)$/);
-    if (image) out.push({type: 'img', src: image[1]});
+    const copy = copies.get(line.match(/^!\[\]\[(img\d+)\]$/)?.[1]);
+    if (image || copy) out.push({type: 'img', src: copy ?? image[1]});
     else if (line === '---') out.push({type: 'hr'});
     else if (heading) out.push({type: 'h', level: heading[1].length, text: heading[2]});
     else if (item) out.push({type: 'li', ordered: !item[1], text: item[2]});

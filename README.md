@@ -46,3 +46,4 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - Shortcuts: `Alt+Shift+L` opens the panel, `Alt+Shift+S` saves the page. Change them at `chrome://extensions/shortcuts`.
 - The panel shows one screen at a time. **Export all saves** and the Drive folder link are in Settings.
 - Opening an X post that was saved without its text fetches it then, if post text is on (1 credit).
+- X articles are saved whole: images are copied into the Markdown file (up to 3.5 MB per post; past that they stay links).
