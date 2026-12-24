@@ -64,21 +64,22 @@ export function sameLink(a, b) {
 const SUMMARY = '\n<!-- satchelink:summary -->\n';
 const PAGE = '\n<!-- satchelink:page -->\n';
 const NOTES = '\n## Notes\n';
-function split(markdown) {
-  const cut = (text, mark) => {
-    const at = text.lastIndexOf(mark);
+function split(source) {
+  const markdown = source.replace(/\r\n/g, '\n');
+  const cut = (text, mark, first) => {
+    const at = first ? text.indexOf(mark) : text.lastIndexOf(mark);
     return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + mark.length).trim()];
   };
   const [rest, notes] = cut(markdown, NOTES);
-  const [upper, page] = cut(rest, PAGE);
-  const [body, summary] = cut(upper, SUMMARY);
+  const [upper, page] = cut(rest, PAGE, true);
+  const [body, summary] = cut(upper, SUMMARY, true);
   return [body, page, notes, summary];
 }
 const join = (body, page, notes, summary) =>
   `${body.trimEnd()}\n${summary ? `${SUMMARY}\n${summary}\n` : ''}${page ? `${PAGE}\n${page}\n` : ''}${notes ? `${NOTES}\n${notes}\n` : ''}`;
 const quote = (text) => text.split(/\r?\n/).map((line) => `> ${line}`).join('\n');
-// A heading in the page's own text must not pass for one of ours.
-const plain = (page) => page.replace(/\r\n/g, '\n').replace(/^## Notes$/gm, '\\## Notes').trim();
+// A heading or marker in the page's own text must not pass for one of ours.
+const plain = (page) => page.replace(/\r\n/g, '\n').replace(/^## Notes$/gm, '\\## Notes').replace(/^<!-- satchelink:/gm, '\\<!-- satchelink:').trim();
 
 export function setNotes(markdown, notes) {
   const [body, page, , summary] = split(markdown);

@@ -23,6 +23,21 @@ export function chunk(text, size) {
   return parts;
 }
 
+// What a model writes over someone else's page must not be able to make anything call out,
+// here or in whatever opens the file later.
+export function plainAnswer(text) {
+  let out = text;
+  let was;
+  do { // Removing one thing can put another together.
+    was = out;
+    out = out
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/<?https?:\/\/[^\s>)]+>?/gi, '');
+  } while (out !== was);
+  return out.replace(/!\[/g, '[').replace(/\]\(/g, '] (').replace(/:\/\//g, ': //').replace(/<(?=[a-z/!])/gi, '‹');
+}
+
 const stop = (code) => Object.assign(new Error(code), {code});
 
 export async function summarize(text, {api, signal, onStage = () => {}, onText = () => {}, stallMs = 60_000}) {
@@ -62,10 +77,10 @@ export async function summarize(text, {api, signal, onStage = () => {}, onText =
     let all = '';
     for await (const piece of summarizer.summarizeStreaming(input, {signal})) {
       all = all && piece.startsWith(all) ? piece : all + piece;
-      onText(all);
+      onText(plainAnswer(all));
     }
     if (!all.trim()) throw stop('empty');
-    return all.trim();
+    return plainAnswer(all).trim();
   } finally {
     clearTimeout(stall);
     summarizer?.destroy?.();
@@ -101,6 +116,7 @@ export function summaryJobs() {
       jobs.get(id)?.abort?.abort();
       set(id, undefined);
     },
+    cancelAll() { [...jobs.keys()].forEach((id) => this.cancel(id)); watchers.clear(); },
     start(id, work) {
       if (jobs.get(id) && !jobs.get(id).failed) return;
       const abort = new AbortController();

@@ -46,7 +46,7 @@ export function blocks(text) {
     else if (item) out.push({type: 'li', ordered: !item[1], text: item[2]});
     else if (quote) out.push({type: 'quote', text: quote[1]});
     else if (line.trim()) {
-      const plain = line.replace(/^\\(?=#)/, '');
+      const plain = line.replace(/^\\(?=#|<!-- satchelink:)/, '');
       if (open) open.text += `\n${plain}`;
       else out.push(open = {type: 'p', text: plain});
       continue;

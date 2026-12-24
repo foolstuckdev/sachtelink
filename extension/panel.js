@@ -12,7 +12,7 @@ import {site, dayLabel, timeLabel, meta, blocks, inline, search, friendly, unsav
 import {autosave} from './lib/draft.js';
 import {renderSettings, wireSettings, postsOn, connectPosts} from './lib/settings.js';
 import {offerPosts} from './lib/onboard.js';
-import {summaryBox, readAloud, cancelSummary} from './lib/reader.js';
+import {summaryBox, readAloud, cancelSummary, cancelSummaries} from './lib/reader.js';
 import {talk} from './lib/ai.js';
 import {find, topics} from './lib/find.js';
 import {FIXED} from './lib/suggest.js';
@@ -325,9 +325,13 @@ function endChat(id) {
   chats.delete(id);
 }
 // Another account, or signed out: nothing said about the old library stays.
-const endChats = () => [...chats.keys()].forEach(endChat);
+function endChats() {
+  [...chats.keys()].forEach(endChat);
+  cancelSummaries();
+  noteFrom = about = undefined;
+}
 
-const talkParts = () => ({make, button, tool, article, icons: {send: SEND, stop: STOP, add: NOTE_ADD, done: CHECK, copy: COPY}});
+const talkParts = () => ({make, button, tool, article: written, icons: {send: SEND, stop: STOP, add: NOTE_ADD, done: CHECK, copy: COPY}});
 
 function present(next, title) {
   go('ai');
@@ -354,7 +358,7 @@ async function openAsk(save) {
     const speak = reading.supported ? tool(SPEAKER, 'Listen to summary', (self) => reading.start(
       [...summary.box.querySelectorAll('.page p, .page li')], 'summary', self)) : undefined;
     const summary = summaryBox({
-      id: save.id, make, button, article, listen: speak, load, keep: keepSummary, onChange: () => made?.paint(),
+      id: save.id, make, button, article: written, listen: speak, load, keep: keepSummary, onChange: () => made?.paint(),
       toast: (text) => toast(text, undefined, undefined, 5000, 'error'),
     });
     next = made = talk({
@@ -420,6 +424,7 @@ async function trash(save) {
   cancelSummary(save.id);
   endChat(save.id);
   await trashSave(save.id, deps);
+  saves = saves.filter((one) => one.id !== save.id); // Nothing may answer from it now.
   requestSync();
   if (screen === 'note') await back();
   else await refresh();
@@ -435,8 +440,8 @@ const getPostText = (url) => keptText(url, chrome.storage.local,
   () => withCredential({storage: chrome.storage.local, fetch: send}, (key) => fetchPost(url, key, send)));
 const dim = (textContent) => make('p', {className: 'dim', textContent, role: 'status'});
 
-const rich = (text) => inline(text).map(({text: words, bold, href}) =>
-  href ? make('a', {href, textContent: words, target: '_blank', rel: 'noreferrer'}) : bold ? make('strong', {textContent: words}) : words);
+const rich = (text, inert) => inline(text).map(({text: words, bold, href}) =>
+  href && !inert ? make('a', {href, textContent: words, target: '_blank', rel: 'noreferrer'}) : bold ? make('strong', {textContent: words}) : words);
 
 // Copied images are in the note; any that could not be copied still point at X.
 function picture(src) {
@@ -445,19 +450,22 @@ function picture(src) {
   return node;
 }
 
-function article(page) {
+// What a model wrote is shown as words only: no pictures, nothing to follow.
+const written = (text) => article(text, true);
+
+function article(page, inert = false) {
   const box = make('div', {className: 'page'});
   let list;
   for (const {type, text, level, ordered, src} of blocks(page)) {
     if (type !== 'li') list = undefined;
     if (type === 'li') {
       if (!list || list.tagName !== (ordered ? 'OL' : 'UL')) box.append(list = make(ordered ? 'ol' : 'ul'));
-      list.append(make('li', {}, ...rich(text)));
-    } else if (type === 'img') box.append(picture(src));
+      list.append(make('li', {}, ...rich(text, inert)));
+    } else if (type === 'img') { if (!inert) box.append(picture(src)); }
     else if (type === 'hr') box.append(make('hr'));
     else if (type === 'code') box.append(make('pre', {textContent: text}));
-    else if (type === 'quote') box.append(make('blockquote', {}, ...rich(text)));
-    else box.append(make(type === 'h' ? (level === 1 ? 'h3' : 'h4') : 'p', {}, ...rich(text)));
+    else if (type === 'quote') box.append(make('blockquote', {}, ...rich(text, inert)));
+    else box.append(make(type === 'h' ? (level === 1 ? 'h3' : 'h4') : 'p', {}, ...rich(text, inert)));
   }
   return box;
 }
@@ -677,14 +685,19 @@ addEventListener('pagehide', () => { reading.stop(); open?.autosave.flush(); });
 addEventListener('online', () => requestSync());
 
 chrome.storage.onChanged.addListener((changes) => {
+  // Told by the account itself: the sync that noticed may then have failed.
+  const {oldValue, newValue} = changes.syncAccount ?? {};
+  const switched = Boolean(oldValue) && newValue !== oldValue;
+  if (switched) {
+    endChats(); // They were about the other account.
+    attempt(async () => {
+      if (screen === 'note' || screen === 'ai') go('library');
+      await refresh();
+    });
+  }
   if (changes.sync) {
-    const {changed, switched} = changes.sync.newValue ?? {};
+    const {changed} = changes.sync.newValue ?? {};
     attempt(!changed ? renderBanner : async () => {
-      if (switched) {
-        endChats(); // They were about the other account.
-        noteFrom = about = undefined;
-        if (screen === 'note' || screen === 'ai') { go('library'); }
-      }
       await refresh();
       await open?.pulled();
     });

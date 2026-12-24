@@ -41,20 +41,28 @@ export function talk({make, button, tool, icons, article, source, rules, header,
     send.hidden = Boolean(working);
     stopper.hidden = !working;
     send.disabled = input.disabled = Boolean(blocked);
-    const show = !blocked && !working && !input.value.trim();
-    const list = show ? offer({summarized: summary ? summary.made() : true, next, base: pending ? [] : starters(), asked: turns.map((t) => t.question)}) : [];
+    const show = !working && !input.value.trim();
+    const summarized = summary ? summary.made() : true;
+    // Summarize uses a different model, so it stays when questions cannot be asked.
+    const list = !show ? [] : blocked ? offer({summarized, base: []})
+      : offer({summarized, next, base: pending ? [] : starters(), asked: turns.map((t) => t.question)});
     ideas.hidden = !list.length;
     // Left alone when unchanged, so focus is not thrown away.
     const labels = list.map((idea) => idea.label).join('\n');
     if (ideas.dataset.labels === labels) return;
     ideas.dataset.labels = labels;
-    ideas.replaceChildren(...list.map((idea) => make('li', {}, button(idea.label, () => (idea.summarize ? summary.run() : submit(idea.label))))));
+    ideas.replaceChildren(...list.map((idea) => make('li', {}, button(idea.label, async () => {
+      if (!idea.summarize) return submit(idea.label);
+      input.focus({preventScroll: true}); // Its button is about to go.
+      await summary.run();
+    }))));
   }
 
   async function check() {
+    const was = blocked;
     blocked = await readiness(model()).catch(askProblem);
     if (ended) return;
-    say(blocked);
+    if (blocked || was) say(blocked); // A failed answer keeps its line and Retry.
     paint();
   }
 
@@ -90,6 +98,7 @@ export function talk({make, button, tool, icons, article, source, rules, header,
 
   async function run(turn) {
     say();
+    input.focus({preventScroll: true}); // What was pressed is about to go.
     suggesting?.abort();
     pending = false;
     next = [];

@@ -85,3 +85,4 @@ the header. Delete is one click with Undo. Settings has Sign in / Sign out; sign
 - Ask your saves: word-matched passages from at most four saves; no match means the model is not asked. Sources are listed and open the save; Back returns to the answer.
 - Chats are kept per save while the panel is open, and dropped on sign-out or account change.
 - Not done: matching by meaning.
+- What a model writes is shown as words only: no pictures, nothing to follow, here or in the saved file.

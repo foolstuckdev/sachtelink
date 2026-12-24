@@ -15,6 +15,10 @@ export const STAGE = {
 };
 
 export const cancelSummary = (id) => jobs.cancel(id);
+export function cancelSummaries() {
+  jobs.cancelAll();
+  made.clear();
+}
 
 // `load` gives the saved note as it is now; `keep` stores a finished summary.
 export function summaryBox({id, make, button, article, listen, load, keep, toast, onChange = () => {}}) {
@@ -87,6 +91,7 @@ export function summaryBox({id, make, button, article, listen, load, keep, toast
 export function readAloud({bar, make, tool, icons, storage, toast}) {
   const synth = globalThis.speechSynthesis;
   let elements = [], speaker, active, rate = 1, paused = false;
+  let latest = 0, pending; // The start still waiting for voices.
   const mark = (index) => {
     elements.forEach((node, i) => node.classList.toggle('reading', i === index));
     const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -99,17 +104,26 @@ export function readAloud({bar, make, tool, icons, storage, toast}) {
     bar.hidden = true;
     bar.replaceChildren();
   };
-  const stop = () => speaker?.stop();
+  const stop = () => {
+    latest++;
+    pending = undefined;
+    speaker?.stop();
+  };
 
   async function start(targets, what, control) {
-    const same = active === control;
-    if (!bar.hidden) stop();
-    if (same) return; // The same button stops it.
+    const same = (!bar.hidden && active === control) || pending === control;
+    stop();
+    if (same && control) return; // The same button stops it, or calls it off.
+    const mine = latest;
+    pending = control;
     elements = targets.filter((node) => node.textContent.trim());
     if (!elements.length) return toast('Nothing to read');
     const voice = pickVoice(await voicesReady(synth), navigator.language);
+    const stored = await storage.get('rate');
+    if (mine !== latest) return;
+    pending = undefined;
     if (!voice) return toast('No on-device voice. Add one in your system settings.');
-    ({rate = 1} = await storage.get('rate'));
+    ({rate = 1} = stored);
     paused = false;
     const toggle = tool(icons.pause, 'Pause', () => (paused ? speaker.resume() : speaker.pause()));
     const speed = make('button', {textContent: `${rate}×`, title: 'Speed'});
