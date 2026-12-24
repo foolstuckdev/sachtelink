@@ -30,3 +30,10 @@ test('markdown carries title, link, date and quoted text', () => {
   for (const s of ['title: "A: \\"b\\""', 'url: "https://a.dev/"', 'saved: ', '# A: "b"', '> one\n> two'])
     assert.ok(md.includes(s), s);
 });
+test('on X only a post or article is saved without a link', () => {
+  for (const u of ['https://x.com/search?q=vad', 'https://x.com/explore', 'https://x.com/notifications',
+    'https://x.com/i/lists/5', 'https://x.com/luhsnaa', 'https://mobile.x.com/home', 'https://www.twitter.com/i/history'])
+    assert.throws(() => buildItem({pageUrl: u}, now), /post's time/, u);
+  for (const u of ['https://x.com/luhsnaa/status/1', 'https://x.com/luhsnaa/article/1', 'https://netflix.com/home'])
+    assert.equal(buildItem({pageUrl: u, tabTitle: 't'}, now).url, u);
+});

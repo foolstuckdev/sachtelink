@@ -1,8 +1,9 @@
 import {buildItem, fileName, toMarkdown} from './lib/note.js';
 import {saveToDrive} from './lib/drive.js';
 
-export async function handle(info, tab, {save, notify, now}) {
+export async function handle(info, tab, {save, progress, notify, now}) {
   try {
+    await progress();
     const item = buildItem({...info, tabTitle: tab?.title}, now());
     await save({name: fileName(item), content: toMarkdown(item)});
     await notify('Saved to Satchelink', item.title);
@@ -11,9 +12,15 @@ export async function handle(info, tab, {save, notify, now}) {
   }
 }
 
-function chromeDeps() {
+export function chromeDeps() {
   return {
     now: () => new Date(),
+    // Replaces the last result, so an old tick never stands in for this save.
+    progress: async () => {
+      chrome.action.setBadgeBackgroundColor({color: '#6b7280'});
+      chrome.action.setBadgeText({text: '…'});
+      chrome.action.setTitle({title: 'Satchelink: saving'});
+    },
     save: (file) => saveToDrive(file, {
       getToken: async () => (await chrome.identity.getAuthToken({interactive: true})).token,
       dropToken: (token) => chrome.identity.removeCachedAuthToken({token}),
@@ -25,6 +32,8 @@ function chromeDeps() {
       chrome.action.setBadgeBackgroundColor({color: saved ? '#16875b' : '#c0392b'});
       chrome.action.setBadgeText({text: saved ? '✓' : '!'});
       chrome.action.setTitle({title: `${title}: ${message}`});
+      // A failure stays until the next save; a success clears itself.
+      if (saved) setTimeout(() => chrome.action.setBadgeText({text: ''}), 4000);
       await chrome.notifications.create({type: 'basic', iconUrl: 'icons/128.png', title, message});
     },
   };

@@ -21,7 +21,8 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 
 - Toolbar button: saves the current page.
 - On X, right-click a post's **time** (for example "2h") to save that post.
-- A green ✓ on the button means saved; a red ! means not saved (hover for the reason).
+- On the button: … means saving, a green ✓ (for a few seconds) means saved, and a red !
+  means not saved (hover for the reason).
 
 ## Tests
 

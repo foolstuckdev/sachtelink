@@ -1,6 +1,6 @@
 // Turns what Chrome hands over on a click into one Markdown file.
-const X_HOSTS = new Set(['x.com', 'twitter.com']);
-const X_LISTS = /^\/(home|i\/history|i\/bookmarks(\/.*)?|[^/]+\/likes)?\/?$/;
+const X_HOST = /(^|\.)(x|twitter)\.com$/;
+const X_SINGLE = /^\/[^/]+\/(status|article)\/\d+/;
 
 function webUrl(address) {
   const url = URL.canParse(address) ? new URL(address) : null;
@@ -9,15 +9,15 @@ function webUrl(address) {
 }
 
 function linkTitle(url) {
-  const post = X_HOSTS.has(url.hostname) && url.pathname.match(/^\/([^/]+)\/status\/\d+/);
+  const post = X_HOST.test(url.hostname) && url.pathname.match(/^\/([^/]+)\/status\/\d+/);
   if (post) return `Post by @${post[1]} on X`;
   return [url.hostname, url.pathname.split('/').filter(Boolean).pop()].filter(Boolean).join(' ');
 }
 
 export function buildItem({linkUrl, pageUrl, selectionText, tabTitle}, now) {
   const url = webUrl(linkUrl || pageUrl);
-  if (!linkUrl && X_HOSTS.has(url.hostname) && X_LISTS.test(url.pathname)) {
-    throw new Error("That is a list page. Right-click the post's time to save that post.");
+  if (!linkUrl && X_HOST.test(url.hostname) && !X_SINGLE.test(url.pathname)) {
+    throw new Error("That page is not a single post. Right-click the post's time to save that post.");
   }
   const title = (linkUrl ? linkTitle(url) : tabTitle?.trim()) || linkTitle(url);
   return {url: url.href, title, text: selectionText?.trim() ?? '', savedAt: now};

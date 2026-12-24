@@ -8,7 +8,7 @@ export async function saveToDrive({name, content}, {getToken, dropToken, fetch})
 
   async function call(url, init = {}) {
     for (let attempt = 1; ; attempt++) {
-      const res = await fetch(url, {...init, headers: {...init.headers, Authorization: `Bearer ${token}`}});
+      const res = await fetch(url, {...init, signal: AbortSignal.timeout(30_000), headers: {...init.headers, Authorization: `Bearer ${token}`}});
       if (res.ok) return res.json();
       if (res.status === 401 && attempt === 1) {
         await dropToken(token);

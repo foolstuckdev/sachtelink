@@ -36,3 +36,8 @@ test('second 401 fails', async () => {
 test('server error is reported', async () => {
   await assert.rejects(saveToDrive(file, fake(fail(500)).deps), /Google Drive: 500 nope/);
 });
+test('every request has a time limit', async () => {
+  const f = fake(ok({files: [{id: 'd'}]}), ok({id: 'f1'}));
+  await saveToDrive(file, f.deps);
+  for (const c of f.calls) assert.ok(c.signal instanceof AbortSignal);
+});
