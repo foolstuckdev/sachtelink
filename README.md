@@ -22,7 +22,9 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - Toolbar button: opens the side panel. **Save this page** saves the tab you are on.
   Click a save to read it, paste your own notes under it, export it or move it to Drive's
   trash (recoverable there for 30 days).
-- One note per link: saving it again adds any newly highlighted text.
+- One note per link: saving it again writes only new highlights or changed page text, and
+  identical extra copies are moved to Drive's trash.
+- Saving a page also keeps its text (Chrome asks once per site). Never on X.
 - Chrome calls the `tabs` permission "Read your browsing history". The extension reads only
   the current tab's address and title, to save it or mark it as already saved.
 - On X, right-click a post's **time** (for example "2h") to save that post.

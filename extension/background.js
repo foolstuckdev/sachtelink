@@ -1,17 +1,19 @@
-import {buildItem, fileName, toMarkdown} from './lib/note.js';
+import {buildItem, fileName, toMarkdown, setPage, wantsPageText} from './lib/note.js';
 import {accountEmail} from './lib/drive.js';
 import {saveNote} from './lib/library.js';
 import {cached} from './lib/auth.js';
 import {saving, saved, failed} from './lib/state.js';
 
-export async function handle(info, tab, {save, progress, remember, notify, now}) {
+export async function handle(info, tab, {save, readPage, progress, remember, notify, now}) {
   try {
     await progress();
     await remember((state) => saving(state, 'Saving', Date.now()));
     const item = buildItem({...info, tabTitle: tab?.title}, now());
-    const result = await save({name: fileName(item), content: toMarkdown(item), url: item.url, text: item.text});
+    // Only the page you are saving is read, never the target of a link.
+    const page = !info.linkUrl && wantsPageText(item.url) ? await readPage(tab?.id) : '';
+    const result = await save({name: fileName(item), content: setPage(toMarkdown(item), page), url: item.url, text: item.text, page});
     await remember((state) => saved(state, item, result, Date.now()));
-    await notify('Saved to Satchelink', result?.existing ? `Already saved: ${item.title}` : item.title);
+    await notify('Saved to Satchelink', !result?.existing ? item.title : `${result.updated ? 'Updated' : 'Already saved'}: ${item.title}`);
   } catch (error) {
     console.warn('[satchelink] not saved:', error.message);
     await remember((state) => failed(state, error.message, Date.now()));
@@ -39,6 +41,13 @@ function remember(change) {
 let saves = Promise.resolve();
 const inTurn = (work) => (saves = saves.catch(() => {}).then(work));
 
+// Runs inside the page: the longest article or main area, or else the whole body.
+function pageText() {
+  const areas = [...document.querySelectorAll('article, main, [role="main"]')];
+  const best = areas.map((area) => area.innerText).sort((a, b) => b.length - a.length)[0] ?? '';
+  return (best.length > 500 ? best : document.body.innerText).slice(0, 200_000);
+}
+
 export function chromeDeps() {
   return {
     now: () => new Date(),
@@ -49,6 +58,16 @@ export function chromeDeps() {
       chrome.action.setTitle({title: 'Satchelink: saving'});
     },
     remember,
+    readPage: async (tabId) => {
+      try {
+        const [{result}] = await chrome.scripting.executeScript({target: {tabId}, func: pageText});
+        step(`read ${result.length} characters from the page`);
+        return result;
+      } catch (error) {
+        step(`page text not read: ${error.message}`); // The link is still saved.
+        return '';
+      }
+    },
     save: (file) => inTurn(async () => {
       const drive = {
         getToken: async () => {

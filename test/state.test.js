@@ -14,10 +14,11 @@ test('a later save without an email keeps the known one', () => {
 });
 test('a page already saved offers to save again', () => {
   const s = saved({}, item(1), {folderId: 'd'}, 1000);
-  assert.equal(view(s, 'https://a.dev/1', 2000).button, 'Update saved note');
+  assert.equal(view(s, 'https://a.dev/1', 2000).button, 'Already saved ✓');
   assert.equal(view(s, 'https://a.dev/9', 2000).button, 'Save this page');
 });
 test('status says what happened', () => {
+  assert.equal(view(saved({}, item(1), {existing: true, updated: false}, 1), '', 2).status, '✓ Already saved: t1');
   assert.equal(view(failed({}, 'offline', 1), '', 2).status, 'Not saved: offline');
   assert.equal(view(saving({}, 'Uploading to Drive', 1), '', 2).status, 'Uploading to Drive…');
   assert.equal(view(saving({}, 'Uploading to Drive', 1), '', 2).busy, true);

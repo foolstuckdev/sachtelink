@@ -12,6 +12,7 @@
   ul { list-style: none; padding: 0; margin: 8px 0; border-top: 1px solid #8884; }
   li button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #8884; border-radius: 0; padding: 8px 4px; }
   small, .muted { display: block; opacity: .65; }
+  .page { max-height: 55vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #8884; border-radius: 6px; padding: 10px; }
   blockquote { margin: 10px 0; padding-left: 10px; border-left: 3px solid #16875b; white-space: pre-wrap; }
   a { color: inherit; overflow-wrap: anywhere; }
   textarea { box-sizing: border-box; width: 100%; min-height: 160px; font: inherit; padding: 8px; border-radius: 6px; }
@@ -25,7 +26,6 @@
   <ul id="list"></ul>
   <div class="actions">
     <button id="export" hidden>Export all</button>
-    <button id="tidy" hidden></button>
   </div>
   <p><a id="folder" target="_blank" hidden>Open Drive folder ↗</a></p>
   <small id="account"></small>

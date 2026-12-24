@@ -36,7 +36,7 @@ test('a new link makes a new note', async () => {
 test('a saved link is updated, not copied', async () => {
   const f = fake(ok({files: [{id: '1', name: 'a.md'}]}), ok(note('old')), ok(note('old')), ok({id: '1'}));
   const result = await saveNote({url: 'https://a.dev/', text: 'new'}, {}, f.deps);
-  assert.deepEqual(result, {id: '1', existing: true});
+  assert.deepEqual(result, {id: '1', existing: true, updated: true});
   assert.equal(f.calls.at(-1).method, 'PATCH');
   assert.equal(parseNote(f.calls.at(-1).body).text, 'old\nnew');
 });

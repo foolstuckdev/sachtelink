@@ -1,7 +1,7 @@
 import {view} from './lib/state.js';
 import {listSaves, readSave, trashSave, updateSave} from './lib/drive.js';
 import {describe, exportAll, extraCopies, removeCopies} from './lib/library.js';
-import {parseNote, setNotes, sameLink} from './lib/note.js';
+import {parseNote, setNotes, sameLink, wantsPageText} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
 
 const el = (id) => document.getElementById(id);
@@ -17,6 +17,7 @@ const button = (text, onClick) => {
 };
 
 let saves = [];
+let tab; // Kept up to date, so Save can ask for site access the moment it is clicked.
 let deps = drive(false); // Quiet until you ask to sign in.
 
 // Shows a failure instead of doing nothing.
@@ -32,7 +33,7 @@ function download(name, text) {
 
 async function renderStatus() {
   const {state = {}} = await chrome.storage.local.get('state');
-  const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+  [tab] = await chrome.tabs.query({active: true, currentWindow: true});
   const here = saves.some((save) => sameLink(save.url, tab?.url ?? '')) ? [{url: tab.url}] : [];
   const {status, busy, button: label} = view({...state, recent: here}, tab?.url, Date.now());
   el('status').textContent = status;
@@ -50,16 +51,18 @@ function renderList() {
     row.append(make('small', {textContent: new Date(save.createdTime).toLocaleString()}));
     return make('li', {}, row);
   }));
-  const extras = extraCopies(saves).length;
   el('export').hidden = saves.length === 0;
-  el('tidy').hidden = extras === 0;
-  el('tidy').textContent = `Remove ${extras} extra ${extras === 1 ? 'copy' : 'copies'}`;
 }
 
 async function refresh() {
   try {
-    const files = await listSaves(deps);
-    saves = await cached((titles) => describe(files, titles, deps));
+    const load = async () => {
+      const files = await listSaves(deps);
+      return cached((titles) => describe(files, titles, deps));
+    };
+    saves = await load();
+    // Identical extra copies go to Drive's trash by themselves.
+    if (extraCopies(saves).length && await removeCopies(saves, deps)) saves = await load();
     el('signin').hidden = true;
     renderList();
   } catch (error) {
@@ -90,6 +93,9 @@ async function show(save) {
     make('h2', {textContent: save.title}),
     ...(note.url ? [make('a', {href: note.url, textContent: note.url, target: '_blank', rel: 'noreferrer'})] : []),
     ...(note.text ? [make('blockquote', {textContent: note.text})] : []),
+    note.page
+      ? make('div', {className: 'page', textContent: note.page})
+      : make('p', {className: 'muted', textContent: wantsPageText(note.url) ? 'No page text yet. Open the page and press Save.' : 'Text is not taken from X. Paste it below.'}),
     make('p', {textContent: 'Your notes'}),
     notes,
     make('div', {className: 'actions'},
@@ -107,20 +113,15 @@ async function show(save) {
 }
 
 el('save').addEventListener('click', () => attempt(async () => {
+  const {id, url, title} = tab;
+  // Chrome asks once per site. Saying no still saves the link.
+  if (wantsPageText(url)) await chrome.permissions.request({origins: [`${new URL(url).origin}/*`]});
   el('save').disabled = true;
-  const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
-  await chrome.runtime.sendMessage({type: 'save', tab: {url: tab.url, title: tab.title}});
+  await chrome.runtime.sendMessage({type: 'save', tab: {id, url, title}});
 }));
 el('signin').addEventListener('click', () => attempt(async () => { deps = drive(true); await refresh(); }));
 el('export').addEventListener('click', () => attempt(async () => {
   download(`satchelink-export-${new Date().toISOString().slice(0, 10)}.md`, await exportAll(saves, deps));
-}));
-el('tidy').addEventListener('click', () => attempt(async () => {
-  if (!el('tidy').dataset.sure) { el('tidy').dataset.sure = '1'; el('tidy').textContent = 'Click again to move them to Drive trash'; return; }
-  delete el('tidy').dataset.sure;
-  el('tidy').disabled = true;
-  try { await removeCopies(saves, deps); } finally { el('tidy').disabled = false; }
-  await refresh();
 }));
 chrome.storage.onChanged.addListener((changes) => {
   if (!changes.state) return;

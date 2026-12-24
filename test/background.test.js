@@ -4,7 +4,7 @@ import {handle, chromeDeps} from '../extension/background.js';
 function deps(save = async () => {}) {
   const saved = [], notes = [];
   const changes = [];
-  return {saved, notes, changes, remember: async (change) => { changes.push(change({})); }, progress: async () => { notes.push({title: 'Saving'}); }, save: async (f) => { saved.push(f); await save(); },
+  return {saved, notes, changes, readPage: async () => '', remember: async (change) => { changes.push(change({})); }, progress: async () => { notes.push({title: 'Saving'}); }, save: async (f) => { saved.push(f); await save(); },
     notify: async (title, message) => { notes.push({title, message}); }, now: () => new Date(2026, 11, 24, 12)};
 }
 test('saves and confirms', async () => {
@@ -28,7 +28,7 @@ test('save failure is reported', async () => {
 });
 test('manifest asks for no more than needed', () => {
   const m = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));
-  assert.deepEqual(m.permissions, ['contextMenus', 'identity', 'notifications', 'storage', 'sidePanel', 'tabs']);
+  assert.deepEqual(m.permissions, ['contextMenus', 'activeTab', 'scripting', 'identity', 'notifications', 'storage', 'sidePanel', 'tabs']);
   assert.deepEqual(m.host_permissions, ['https://www.googleapis.com/*']);
   assert.deepEqual(m.oauth2.scopes, ['https://www.googleapis.com/auth/drive.file']);
   assert.equal(m.content_scripts, undefined);
@@ -79,7 +79,7 @@ test('the panel is told how each save ended', async () => {
 });
 test('saving a link a second time says so', async () => {
   const d = deps();
-  d.save = async () => ({id: '1', existing: true});
+  d.save = async () => ({id: '1', existing: true, updated: false});
   await handle({pageUrl: 'https://a.dev/'}, {title: 'Guide'}, d);
   assert.equal(d.notes.at(-1).message, 'Already saved: Guide');
 });

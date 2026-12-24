@@ -60,28 +60,51 @@ export function sameLink(a, b) {
   return key(a) !== '' && key(a) === key(b);
 }
 
-// Your own notes sit under this heading, after everything the extension wrote.
+// Order in a note: header and highlights, then the page text, then your notes.
+const PAGE = '\n<!-- satchelink:page -->\n';
 const NOTES = '\n## Notes\n';
 function split(markdown) {
-  const at = markdown.indexOf(NOTES);
-  return at < 0 ? [markdown, ''] : [markdown.slice(0, at), markdown.slice(at + NOTES.length).trim()];
+  const cut = (text, mark) => {
+    const at = text.lastIndexOf(mark);
+    return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + mark.length).trim()];
+  };
+  const [rest, notes] = cut(markdown, NOTES);
+  const [body, page] = cut(rest, PAGE);
+  return [body, page, notes];
 }
-const join = (body, notes) => `${body.trimEnd()}\n${notes ? `${NOTES}\n${notes}\n` : ''}`;
+const join = (body, page, notes) =>
+  `${body.trimEnd()}\n${page ? `${PAGE}\n${page}\n` : ''}${notes ? `${NOTES}\n${notes}\n` : ''}`;
 const quote = (text) => text.split(/\r?\n/).map((line) => `> ${line}`).join('\n');
+// A heading in the page's own text must not pass for one of ours.
+const plain = (page) => page.replace(/\r\n/g, '\n').replace(/^(#{1,6} )/gm, '\\$1').trim();
 
 export function setNotes(markdown, notes) {
-  return join(split(markdown)[0], notes.trim());
+  const [body, page] = split(markdown);
+  return join(body, page, notes.trim());
+}
+
+export function setPage(markdown, text) {
+  const [body, page, notes] = split(markdown);
+  const next = plain(text ?? '');
+  return !next || next === page ? markdown : join(body, next, notes);
 }
 
 export function addText(markdown, text) {
-  const [body, notes] = split(markdown);
+  const [body, page, notes] = split(markdown);
   if (!text || body.includes(quote(text))) return markdown;
-  return join(`${body.trimEnd()}\n\n${quote(text)}`, notes);
+  return join(`${body.trimEnd()}\n\n${quote(text)}`, page, notes);
+}
+
+// X's terms ban collecting its pages, so their text is left alone.
+export function wantsPageText(address) {
+  if (!URL.canParse(address)) return false;
+  const url = new URL(address);
+  return ['http:', 'https:'].includes(url.protocol) && !X_HOST.test(url.hostname);
 }
 
 // Reads back what toMarkdown wrote. A file edited in Drive may be missing parts.
 export function parseNote(markdown) {
-  const [body, notes] = split(markdown.replace(/\r\n/g, '\n'));
+  const [body, page, notes] = split(markdown.replace(/\r\n/g, '\n'));
   const field = (name) => {
     const value = body.match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1] ?? '';
     try { return value.startsWith('"') ? JSON.parse(value) : value; } catch { return ''; }
@@ -92,6 +115,7 @@ export function parseNote(markdown) {
     url: /^https?:\/\//.test(url) ? url : '',
     saved: field('saved'),
     text: body.split('\n').filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join('\n'),
+    page,
     notes,
   };
 }

@@ -1,4 +1,4 @@
-import {parseNote, cleanTitle, sameLink, addText} from './note.js';
+import {parseNote, cleanTitle, sameLink, addText, setPage} from './note.js';
 import {listSaves, readSave, saveToDrive, updateSave, trashSave} from './drive.js';
 
 // Adds title and link to each file, reading a note only the first time it is seen.
@@ -24,15 +24,15 @@ export async function exportAll(files, deps) {
   return `${notes.join('\n\n')}\n`;
 }
 
-// One note per link: saving it again only adds newly highlighted text.
+// One note per link: saving it again writes only if a highlight or the page text is new.
 export async function saveNote(file, cache, deps) {
   const list = await describe(await listSaves(deps), cache, deps);
   const match = list.find((save) => sameLink(save.url, file.url));
   if (!match) return saveToDrive(file, deps);
   const old = await readSave(match.id, deps);
-  const next = addText(old, file.text);
+  const next = setPage(addText(old, file.text), file.page);
   if (next !== old) await updateSave(match.id, next, deps);
-  return {id: match.id, existing: true};
+  return {id: match.id, existing: true, updated: next !== old};
 }
 
 // Everything after the first (newest) save of each link.
@@ -47,8 +47,9 @@ export async function removeCopies(list, deps) {
   for (const copy of extraCopies(list)) {
     const first = list.find((save) => sameLink(save.url, copy.url));
     if (!kept.has(first.id)) kept.set(first.id, parseNote(await readSave(first.id, deps)));
-    const {text, notes} = parseNote(await readSave(copy.id, deps));
-    if (kept.get(first.id).text.includes(text) && kept.get(first.id).notes.includes(notes)) {
+    const {text, page, notes} = parseNote(await readSave(copy.id, deps));
+    const keeper = kept.get(first.id);
+    if (keeper.text.includes(text) && keeper.page.includes(page) && keeper.notes.includes(notes)) {
       await trashSave(copy.id, deps);
       removed++;
     }

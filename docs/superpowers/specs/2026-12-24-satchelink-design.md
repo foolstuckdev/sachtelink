@@ -9,7 +9,8 @@ how browser extensions work.
 - Right-click a link, a text selection or a page and choose "Send to Satchelink".
   The toolbar button opens Chrome's side panel: save the current
   page, list, read, add notes, export, move to trash and clear extra copies. Opening it
-  saves nothing. One note per link. Needs the `sidePanel` and `tabs` permissions; the
+  saves nothing. One note per link. Saving a page keeps its text, with per-site
+  permission; never on X. Needs the `sidePanel` and `tabs` permissions; the
   tab's address and title are read only to save it or to mark it as already saved.
 - Each save is one Markdown file (title, link, selected text, date) in a
   `Satchelink` folder in Google Drive.
