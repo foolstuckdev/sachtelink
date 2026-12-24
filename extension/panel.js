@@ -10,7 +10,8 @@ import {isXPost, fetchPost, keptText, forgetText} from './lib/xpost.js';
 import {withCredential} from './lib/firecrawl.js';
 import {site, dayLabel, timeLabel, meta, blocks, inline, search, friendly, unsavable, announcement} from './lib/ui.js';
 import {autosave} from './lib/draft.js';
-import {renderSettings, wireSettings} from './lib/settings.js';
+import {renderSettings, wireSettings, postsOn, connectPosts} from './lib/settings.js';
+import {offerPosts} from './lib/onboard.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -39,6 +40,7 @@ const inTurn = (work) => (writes = writes.catch(() => {}).then(work));
 let fade;
 const deps = {local: deviceStore()}; // Everything you see and do is on this device first.
 let home; // 'drive', 'local', or not chosen yet.
+let revisiting = false; // Back on the welcome screen by choice, from the banner.
 // The worker copies it to Drive behind you.
 const requestSync = () => { if (home === 'drive') chrome.runtime.sendMessage({type: 'sync'}); };
 
@@ -193,7 +195,7 @@ async function refresh() {
   await useHome();
   // Not chosen yet: ask, on the library screen only.
   if (!home && screen === 'library') go('welcome');
-  else if (home && screen === 'welcome') go('library');
+  else if (home && screen === 'welcome' && !revisiting) go('library');
   await renderStatus();
   const load = async () => {
     const files = await listSaves(deps);
@@ -212,6 +214,26 @@ async function refresh() {
   await renderStatus();
 }
 
+// The welcome screen, first time or from the banner.
+async function renderWelcome() {
+  el('postsOffer').hidden = await postsOn();
+  el('chooseLocal').textContent = home === 'local' ? 'Not now' : 'Use without signing in';
+}
+
+// Once the choice is made: the library, then Firecrawl's window if the box is ticked.
+async function start(choose) {
+  const wanted = el('withPosts').checked && !el('postsOffer').hidden;
+  await choose();
+  revisiting = false;
+  if (screen === 'welcome') go('library');
+  const result = await offerPosts({wanted, connected: await postsOn(), connect: () => {
+    toast('Approve Firecrawl in the new window…');
+    return connectPosts();
+  }});
+  if (result === 'on') toast('Full text is on', undefined, undefined, 4000);
+  if (result === 'off') toast('Full text is off', 'Add text', showSettings, 8000);
+}
+
 // The only place a screen is shown or hidden, so two can never show at once.
 function go(next) {
   if (screen === 'library') place.scroll = scrollY;
@@ -219,6 +241,7 @@ function go(next) {
   visit++;
   el('here').hidden = el('browse').hidden = next !== 'library';
   el('welcome').hidden = next !== 'welcome';
+  if (next === 'welcome') attempt(renderWelcome);
   el('note').hidden = next !== 'note';
   el('composer').hidden = true;
   el('composer').replaceChildren();
@@ -454,10 +477,15 @@ wireSettings({
 });
 el('chooseDrive').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
   el('welcomeState').textContent = 'Signing in…';
-  try { await signIn(); } finally { el('welcomeState').textContent = ''; }
+  try { await start(signIn); } finally { el('welcomeState').textContent = ''; }
 })));
-el('bannerGo').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', signIn)));
-el('chooseLocal').addEventListener('click', () => attempt(chooseLocal));
+el('bannerGo').addEventListener('click', (e) => attempt(async () => {
+  if (home !== 'local') return busy(e.currentTarget, '', signIn); // Sync is stuck: just sign in.
+  revisiting = true;
+  go('welcome');
+  el('welcomeTitle').focus();
+}));
+el('chooseLocal').addEventListener('click', () => attempt(() => start(chooseLocal)));
 for (const [id, alsoInDrive] of [['askKeep', false], ['askDelete', true]]) {
   el(id).addEventListener('click', () => attempt(async () => {
     await deps.local.release(alsoInDrive);

@@ -58,3 +58,4 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - Each Google account has its own saves; switching accounts copies nothing.
 - **Sign out** (Settings) keeps saves on this device and returns to the welcome screen. Deletes made while
   signed out are not sent: when you sign in again you choose to keep or delete them.
+- First run offers Firecrawl (free account needed) for sites whose pages we do not read. Today that is X.

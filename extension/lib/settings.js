@@ -21,9 +21,20 @@ async function renderDrive() {
   el('folder').href = `https://drive.google.com/drive/folders/${encodeURIComponent(state?.folderId ?? '')}`;
 }
 
-async function renderText() {
+export async function postsOn() {
   const {firecrawlAuth, firecrawlKey} = await chrome.storage.local.get(['firecrawlAuth', 'firecrawlKey']);
-  const on = Boolean(firecrawlAuth || firecrawlKey);
+  return Boolean(firecrawlAuth || firecrawlKey);
+}
+
+// Opens Firecrawl's own window, where you sign up or sign in and approve.
+export const connectPosts = () => connect({
+  ...firecrawl,
+  redirectUri: chrome.identity.getRedirectURL(),
+  launch: (url) => chrome.identity.launchWebAuthFlow({url, interactive: true}),
+});
+
+async function renderText() {
+  const on = await postsOn();
   el('textState').textContent = '';
   el('posts').checked = on;
   el('advanced').hidden = on;
@@ -53,15 +64,10 @@ export function wireSettings({signIn, signOut, count: saved}) {
     await attempt('textState', () => {
       if (!on) return disconnect(firecrawl);
       el('textState').textContent = 'Approve in the new window…';
-      return connect({
-        ...firecrawl,
-        redirectUri: chrome.identity.getRedirectURL(),
-        launch: (url) => chrome.identity.launchWebAuthFlow({url, interactive: true}),
-      });
+      return connectPosts();
     }, renderText);
     el('posts').disabled = false;
-    const {firecrawlAuth, firecrawlKey} = await chrome.storage.local.get(['firecrawlAuth', 'firecrawlKey']);
-    el('posts').checked = Boolean(firecrawlAuth || firecrawlKey); // Shows what is true, even if it failed.
+    el('posts').checked = await postsOn(); // Shows what is true, even if it failed.
   });
   el('keep').addEventListener('click', () => attempt('textState', async () => {
     const key = el('key').value.trim();
