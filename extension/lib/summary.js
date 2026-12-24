@@ -76,7 +76,7 @@ export function summaryProblem(error) {
   const say = (text, retry = true) => ({text, retry});
   if (error.name === 'AbortError') return undefined;
   if (error.code === 'missing') return say('Needs Chrome 138 or later on a computer.', false);
-  if (error.code === 'unsupported') return {...say("Chrome's summarizer isn't available. Its model status page says why."), status: true};
+  if (error.code === 'unsupported') return {...say("Turn on On-device AI in Chrome's settings, then press Retry."), setup: true};
   if (error.code === 'empty') return say('Got an empty summary.');
   if (error.name === 'NotAllowedError') return say('Chrome needs a click to start the download.');
   if (error.name === 'NotSupportedError') return say("Can't summarize this language.", false);

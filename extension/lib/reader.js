@@ -23,10 +23,10 @@ export function summaryBox({id, make, button, article, listen, load, keep, toast
   const status = make('p', {className: 'dim small', role: 'status'});
   const problem = make('p', {className: 'dim', role: 'alert'});
   const retry = button('Retry', () => run());
-  const why = button('Open model status', () => chrome.tabs.create({url: 'chrome://on-device-internals'}));
+  const setup = button('Open AI settings', () => chrome.tabs.create({url: 'chrome://settings/ai'}));
   const body = make('div');
   const box = make('div', {className: 'summary', hidden: true},
-    make('div', {className: 'head'}, make('h3', {textContent: 'Summary'}), ...(listen ? [listen] : []), action), status, problem, why, retry, body);
+    make('div', {className: 'head'}, make('h3', {textContent: 'Summary'}), ...(listen ? [listen] : []), action), status, problem, setup, retry, body);
   let stored = '';
   let shown = '';
   const latest = () => made.get(id) ?? stored;
@@ -46,7 +46,7 @@ export function summaryBox({id, make, button, article, listen, load, keep, toast
     set(status, working ? job.message ?? 'Getting ready…' : '');
     set(problem, job?.failed?.text ?? '');
     retry.hidden = !job?.failed?.retry;
-    why.hidden = !job?.failed?.status;
+    setup.hidden = !job?.failed?.setup;
     if (text !== shown) body.replaceChildren(...(text ? [article(text)] : []));
     shown = text;
   };

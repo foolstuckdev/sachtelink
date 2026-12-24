@@ -52,7 +52,7 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 
 Both use what is built into Chrome and your computer: no key, no cost, nothing sent out.
 
-- **Summarize** uses Chrome's on-device model (`chrome://on-device-internals` shows the model's state, and why it is unavailable). It needs Chrome 138+ on a computer, 22 GB of free disk, and more than 4 GB of graphics memory or 16 GB of RAM. The first use downloads the model; you can keep reading meanwhile. The summary is saved in the file.
+- **Summarize** uses Chrome's on-device model (**On-device AI** must be on at `chrome://settings/ai`; if it still won't run, `chrome://on-device-internals` says why). It needs Chrome 138+ on a computer, 22 GB of free disk, and more than 4 GB of graphics memory or 16 GB of RAM. The first use downloads the model; you can keep reading meanwhile. The summary is saved in the file.
 - **Listen**: the speaker at the top reads the article, the one on the summary reads the summary. On-device voices only.
 - Summaries are written in English. Chrome handles English, Japanese, Spanish, German and French text.
 
