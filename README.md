@@ -1,72 +1,152 @@
 # Satchelink
 
-Right-click a link, a highlighted passage or a page and choose **Send to Satchelink**.
-One Markdown file lands in a `Satchelink` folder in your Google Drive.
+Satchelink is a Chrome extension. It keeps the links, pages and highlights that you want to read again.
 
-It uses only what Chrome hands over when you click. It never reads or scrolls pages.
+## Overview
 
-## One-time setup
+You save an item with one click. Satchelink puts it in a list in the Chrome side panel. There you can read it, add a note, listen to it and ask questions about it.
 
-1. At <https://console.cloud.google.com>, create a project named `Satchelink`.
-2. **APIs & Services > Library**: enable **Google Drive API**.
-3. **Google Auth Platform**: fill in the app name and your email, choose **External**,
-   then under **Audience** add yourself as a test user.
-4. **Google Auth Platform > Clients > Create client**: type **Chrome Extension**,
-   item ID `ohehnmglcaladhnamieapbagkhjghdbn`.
-5. Copy the client ID into `extension/manifest.json`, replacing `REPLACE_ME.apps.googleusercontent.com`.
-6. In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**
-   and pick the `extension` folder. Chrome must be signed in to your Google account.
+Each item is one Markdown (plain text) file. The files stay on your computer. If you sign in with Google, a copy also goes to your Google Drive.
 
-## Using it
+## What it does
 
-- Toolbar button: opens the side panel. **Save this page** saves the tab you are on.
-  Click a save to read it (or hover and click the bin twice to trash it), paste your own notes under it, export it or move it to Drive's
-  trash (recoverable there for 30 days).
-- One note per link: saving it again writes only new highlights or changed page text, and
-  identical extra copies are moved to Drive's trash.
-- Saving a page also keeps its text (Chrome asks once per site).
-- X posts and articles: in **Settings** (the sliders button at the top of the panel), turn on
-  **Text of X posts** and approve Firecrawl once. Saving a post then asks Firecrawl for its text by its public link (1 credit; a repeat
-  within 30 days can come from their cache). No X page is read and your X login is not used.
-- Chrome calls the `tabs` permission "Read your browsing history". The extension reads only
-  the current tab's address and title, to save it or mark it as already saved.
-- On X, right-click a post's **time** (for example "2h") to save that post.
-- On the button: … means saving, a green ✓ (for a few seconds) means saved, and a red !
-  means not saved (hover for the reason).
+1. Right-click a link, a highlight or a page.
+2. Click **Send to Satchelink**.
+3. Click the Satchelink button in the toolbar to open your list.
 
-## Tests
+To save the page that you are on, you can also click **Save** in the panel. To save a post on X, right-click the time of the post.
 
-`npm test` (Node 22 or newer, no dependencies).
+The toolbar button shows the result. A green mark means that the save was successful. A red mark means that it failed. Put the pointer on the button to see why.
 
-## In the panel
+## Features
 
-- Search with `/`, move through saves with the arrow keys, `Esc` goes back.
-- Notes save as you type; a copy stays on this computer until Drive has it.
-- Deleting moves the file to Drive trash, with Undo.
-- Shortcuts: `Alt+Shift+L` opens the panel, `Alt+Shift+S` saves the page. Change them at `chrome://extensions/shortcuts`.
-- The panel shows one screen at a time. **Export all saves** and the Drive folder link are in Settings.
-- Opening an X post that was saved without its text fetches it then, if full text is on (1 credit).
-- X articles are saved whole: images are copied into the Markdown file (up to 3.5 MB per post; past that they stay links).
+### Available now
 
-## Ask and listen
+**Save**
 
-All of it uses what is built into Chrome and your computer: no key, no cost, nothing sent out.
+- Save a link, a highlight or a full page.
+- Save posts and articles from X. This needs a free Firecrawl account.
+- Save the same link again. Satchelink updates the old item and does not make a second one.
 
-- The **sparkle** on a save opens its AI screen: suggestions, a question box and its summary. The one next to Settings asks across all your saves, and lists the saves each answer came from. Nothing runs until you tap or type.
-- **Across saves** the panel first finds matching passages by their words, then the model answers from those. It does not match by meaning yet.
-- The summary is saved in the file. A chat lasts while the panel is open; **Add to note** keeps an answer.
-- **Listen**: the speaker on a save reads the article, the one on the summary reads the summary. On-device voices only.
-- It needs Chrome 138+ on a computer, **On-device AI** on at `chrome://settings/ai`, 22 GB of free disk, and more than 4 GB of graphics memory or 16 GB of RAM. The first use downloads the model (`chrome://on-device-internals` shows its state).
-- Summaries and answers are written in English. Chrome handles English, Japanese, Spanish, German and French text.
+**Read and organize**
 
-## Where saves live
+- Search your list.
+- Read the saved text in the panel.
+- Add your own notes.
+- Delete an item. You can select **Undo**.
+- Export one item, or all items as one file.
 
-- Everything is written to this device first, so the panel is instant and works without sign-in.
-- With Google Drive connected, the background worker copies creates, edits and deletes to Drive,
-  and brings in changes from your other devices (on opening the panel, and every 5 minutes).
-- Offline or signed out, changes wait here and are sent later. Removing the extension removes
-  anything that had not reached Drive.
-- Each Google account has its own saves; switching accounts copies nothing.
-- **Sign out** (Settings) keeps saves on this device and returns to the welcome screen. Deletes made while
-  signed out are not sent: when you sign in again you choose to keep or delete them.
-- First run offers Firecrawl (free account needed) for sites whose pages we do not read. Today that is X.
+**AI help**
+
+- Get a summary of an item.
+- Ask questions about one item.
+- Ask questions across all your items. The answer shows which items it used.
+- Get suggestions for the next question.
+- Add an answer to your note.
+- Listen to an article or a summary.
+
+**Sync**
+
+- Use the same list on more than one computer through Google Drive.
+- Save without an internet connection. Satchelink sends the changes to Drive later.
+- Keep a separate list for each Google account.
+
+### Planned
+
+These features are not available. There is no date for them.
+
+- Installation from the Chrome Web Store.
+- Search by meaning. Today, a question across all items finds only the items that use the same words.
+
+## Install
+
+Satchelink is not in the Chrome Web Store. Install it from a file.
+
+1. Download [`release/satchelink-0.1.0.zip`](release/satchelink-0.1.0.zip).
+2. Unzip the file. Keep the folder in a safe place.
+3. Open `chrome://extensions`.
+4. Turn on **Developer mode**.
+5. Click **Load unpacked**.
+6. Select the folder.
+
+**Google sign-in limit:** the Google sign-in is in test mode. Only accounts on the test list can sign in. All features that do not use Google Drive operate without sign-in.
+
+**About the CRX file:** [`release/satchelink-0.1.0.crx`](release/satchelink-0.1.0.crx) is also available. Chrome on Mac and Windows blocks CRX files that do not come from the Chrome Web Store. Chrome on Linux can install it. In the CRX version, Google sign-in and Firecrawl sign-in do not operate. Use the zip file when you can.
+
+## How it connects
+
+Satchelink has no server of its own. Your computer connects directly to these services.
+
+| Service | When | What goes there | Is it necessary? |
+|---|---|---|---|
+| Google Drive | You sign in with Google | Your saved files | No |
+| Firecrawl | You turn on **Get full text** and save a post from X | The link to the post | No |
+| The website that holds a picture | Satchelink copies a picture, or you open an item that shows one | A usual request for the picture | No |
+
+**Google Drive.** Satchelink makes a folder with the name `Satchelink`. It can see only the files that it made. It cannot see your other files.
+
+**Firecrawl.** Firecrawl is a service that gets the text of a web page. Satchelink does not read X pages and does not use your X login. Each link uses 1 Firecrawl credit. You sign in on the Firecrawl website, or you paste an API key.
+
+## How it uses AI
+
+Satchelink uses the AI that is in Chrome. The model operates on your computer.
+
+- Satchelink does not send your text to a server for AI.
+- You do not need a key or an account. There is no cost.
+- The AI starts only when you click or type.
+- The answers can be wrong. Read the source before you use an answer.
+- Satchelink shows AI answers as text only. They cannot open links or load pictures.
+- **Listen** uses only the voices that are on your computer.
+
+**What your computer needs for AI:**
+
+- Chrome 138 or later, on a desktop or laptop computer.
+- **On-device AI** turned on. Go to `chrome://settings/ai`.
+- 22 GB of free disk space.
+- A graphics card with more than 4 GB of memory, or 16 GB of RAM and 4 processor cores.
+
+Chrome downloads the model when you use AI for the first time. The download can take some minutes. Summaries and answers are in English.
+
+## Privacy
+
+- The maker of Satchelink receives no data from you.
+- Satchelink has no analytics and no advertisements.
+- Satchelink reads the text of a page only when you save that page.
+- It reads the address and title of the current tab to show if you saved it.
+- Your items, notes and sign-in tokens are in Chrome storage on your computer. Satchelink does not encrypt them. A person who can use your Chrome profile can see them.
+- Google and Firecrawl apply their own privacy policies to the data that they receive.
+
+### Delete your data
+
+- **One item:** delete it in the panel. If you use Drive, the file goes to the Drive trash for 30 days.
+- **Items on your computer:** remove the extension. Items that are not in Drive are then lost.
+- **Items in Drive:** delete the `Satchelink` folder in Google Drive.
+- **Access to your accounts:** click **Sign out**, and turn off **Get full text**.
+
+If you delete an item while you are signed out, the file stays in Drive. When you sign in again, Satchelink asks you to keep it or delete it.
+
+### Why Chrome asks for permissions
+
+| Permission | Reason |
+|---|---|
+| Read your browsing history | To know the address and title of the current tab |
+| Read a website (asked one time for each site) | To keep the text of a page that you save |
+| Notifications | To tell you if a save was successful |
+| Google account | To sign in to Google Drive |
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| `Alt+Shift+L` | Open the panel |
+| `Alt+Shift+S` | Save the page |
+| `/` | Search |
+| `Esc` | Go back |
+
+To change the first two, go to `chrome://extensions/shortcuts`.
+
+## More information
+
+- [How to contribute](CONTRIBUTING.md)
+- [Changes](CHANGELOG.md)
+- [License](LICENSE) (Apache 2.0)

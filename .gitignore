@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Build workspace
 .superpowers/
+
+# Signing keys
+*.pem
