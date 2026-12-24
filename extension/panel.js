@@ -88,6 +88,7 @@ async function attempt(work) {
   try {
     await work();
   } catch (error) {
+    console.warn('[satchelink]', error); // The plain message leaves the detail out; it is here.
     const {text, action} = friendly(error);
     if (action === 'signin') toast(text, 'Sign in', signIn, undefined, 'error');
     else toast(text, 'Retry', work, undefined, 'error');
