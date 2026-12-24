@@ -43,3 +43,14 @@ export async function fetchPost(address, key, fetch) {
   }
   return postText(result.data);
 }
+
+// Held on this computer only until it is in Drive, so a failed write does not cost a second credit.
+export async function keptText(url, storage, fetchIt) {
+  const key = `posttext:${url}`;
+  const held = (await storage.get(key))[key];
+  if (held) return held;
+  const text = await fetchIt();
+  if (text) await storage.set({[key]: text});
+  return text;
+}
+export const forgetText = (url, storage) => storage.remove(`posttext:${url}`);

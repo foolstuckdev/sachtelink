@@ -3,7 +3,7 @@ import {listSaves, readSave, trashSave, restoreSave, updateSave} from './lib/dri
 import {describe, exportAll, extraCopies, removeCopies, addPostText} from './lib/library.js';
 import {parseNote, setNotes, sameLink, wantsPageText, cleanTitle} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
-import {isXPost, fetchPost} from './lib/xpost.js';
+import {isXPost, fetchPost, keptText, forgetText} from './lib/xpost.js';
 import {withCredential} from './lib/firecrawl.js';
 import {site, dayLabel, timeLabel, meta, blocks, search, friendly, unsavable} from './lib/ui.js';
 import {autosave} from './lib/draft.js';
@@ -243,7 +243,8 @@ async function trash(save) {
 }
 
 const send = (...args) => fetch(...args);
-const getPostText = (url) => withCredential({storage: chrome.storage.local, fetch: send}, (key) => fetchPost(url, key, send));
+const getPostText = (url) => keptText(url, chrome.storage.local,
+  () => withCredential({storage: chrome.storage.local, fetch: send}, (key) => fetchPost(url, key, send)));
 const dim = (textContent) => make('p', {className: 'dim', textContent, role: 'status'});
 
 function article(page) {
@@ -278,6 +279,7 @@ async function fillPostText(box, save, url) {
     const fetched = await getPostText(url);
     await inTurn(() => addPostText({id: save.id, url}, {...deps, fetchPost: async () => (text = fetched)}));
     tried.delete(save.id);
+    await forgetText(url, chrome.storage.local); // It is in Drive now.
     box.replaceChildren(article(text));
   } catch (error) {
     box.replaceChildren(dim(error.message), button('Try again', again));

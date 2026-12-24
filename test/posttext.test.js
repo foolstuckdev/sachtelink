@@ -20,3 +20,22 @@ test('nothing is written when there is no connection or no text', async () => {
     assert.equal(f.written.length, 0);
   }
 });
+
+import {keptText, forgetText} from '../extension/lib/xpost.js';
+const store = (data = {}) => ({data, get: async (k) => ({[k]: data[k]}), set: async (o) => Object.assign(data, o), remove: async (k) => { delete data[k]; }});
+test('fetched text is held until Drive has it, so it is paid for once', async () => {
+  const s = store();
+  let calls = 0;
+  const fetchIt = async () => { calls++; return 'words'; };
+  assert.equal(await keptText('u', s, fetchIt), 'words');
+  assert.equal(await keptText('u', s, fetchIt), 'words');
+  assert.equal(calls, 1);
+  await forgetText('u', s);
+  assert.deepEqual(s.data, {});
+});
+test('nothing is held when nothing came back', async () => {
+  const s = store();
+  await keptText('u', s, async () => undefined);
+  await keptText('v', s, async () => '');
+  assert.deepEqual(s.data, {});
+});

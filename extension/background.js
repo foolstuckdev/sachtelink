@@ -1,12 +1,12 @@
 import {buildItem, fileName, toMarkdown, setPage, wantsPageText} from './lib/note.js';
 import {accountEmail} from './lib/drive.js';
 import {saveNote} from './lib/library.js';
-import {isXPost, fetchPost} from './lib/xpost.js';
+import {isXPost, fetchPost, keptText, forgetText} from './lib/xpost.js';
 import {withCredential} from './lib/firecrawl.js';
 import {cached} from './lib/auth.js';
 import {saving, saved, failed} from './lib/state.js';
 
-export async function handle(info, tab, {save, readPage, fetchPost, progress, remember, notify, now}) {
+export async function handle(info, tab, {save, readPage, fetchPost, forget, progress, remember, notify, now}) {
   try {
     await progress();
     await remember((state) => saving(state, 'Saving', Date.now(), tab?.url));
@@ -25,6 +25,7 @@ export async function handle(info, tab, {save, readPage, fetchPost, progress, re
       page = await readPage(tab?.id);
     }
     const result = await save({name: fileName(item), content: setPage(toMarkdown(item), page), url: item.url, text: item.text, page});
+    if (page) await forget?.(item.url); // It is in Drive now.
     await remember((state) => saved(state, {...item, title: item.title + missing}, result, Date.now(), tab?.url));
     const what = !result?.existing ? item.title : `${result.updated ? 'Updated' : 'Already saved'}: ${item.title}`;
     await notify('Saved to Satchelink', what + missing);
@@ -72,13 +73,14 @@ export function chromeDeps() {
       chrome.action.setTitle({title: 'Satchelink: saving'});
     },
     remember,
-    fetchPost: (url) => {
+    forget: (url) => forgetText(url, chrome.storage.local),
+    fetchPost: (url) => keptText(url, chrome.storage.local, () => {
       const send = (...args) => fetch(...args);
       return withCredential({storage: chrome.storage.local, fetch: send}, (key) => {
         step('asking Firecrawl for the post');
         return fetchPost(url, key, send);
       });
-    },
+    }),
     readPage: async (tabId) => {
       try {
         const [{result}] = await chrome.scripting.executeScript({target: {tabId}, func: pageText});
