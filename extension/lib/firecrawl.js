@@ -60,7 +60,7 @@ export async function credential(deps) {
 // Runs work(key), renewing once if Firecrawl rejects a signed-in token.
 export async function withCredential(deps, work) {
   const key = await credential(deps);
-  if (!key) return '';
+  if (!key) return undefined;
   try {
     return await work(key);
   } catch (error) {

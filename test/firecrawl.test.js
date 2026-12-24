@@ -67,3 +67,6 @@ test('disconnecting revokes and forgets', async () => {
   assert.equal(form.get('token'), 'r');
   assert.deepEqual(s.data, {});
 });
+test('not connected is told apart from a post with no text', async () => {
+  assert.equal(await withCredential({storage: store()}, async () => assert.fail()), undefined);
+});

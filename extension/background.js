@@ -17,6 +17,7 @@ export async function handle(info, tab, {save, readPage, fetchPost, progress, re
     if (isXPost(item.url)) {
       try {
         page = await fetchPost(item.url);
+        if (page === undefined) missing = ' (link only: turn on X post text in Settings)';
       } catch (error) {
         missing = ` (without text: ${error.message})`; // The link is still saved.
       }
@@ -124,7 +125,8 @@ export function chromeDeps() {
 }
 
 if (globalThis.chrome) {
-  chrome.runtime.onInstalled.addListener(() => {
+  chrome.runtime.onInstalled.addListener(({reason}) => {
+    if (reason === 'install') chrome.runtime.openOptionsPage(); // Set up once, up front.
     chrome.contextMenus.create({id: 'send', title: 'Send to Satchelink', contexts: ['page', 'link', 'selection']});
   });
   chrome.contextMenus.onClicked.addListener((info, tab) => handle(info, tab, chromeDeps()));

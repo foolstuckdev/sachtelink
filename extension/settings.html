@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Satchelink settings</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 520px; margin: 48px auto; padding: 0 20px; font: 15px/1.55 system-ui, sans-serif; }
+  section { border: 1px solid #8884; border-radius: 10px; padding: 16px 18px; margin: 16px 0; }
+  h2 { font-size: 15px; margin: 0 0 4px; }
+  p { margin: 6px 0; }
+  .muted { opacity: .65; }
+  button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid #8886; background: none; color: inherit; cursor: pointer; }
+  .primary { border: 0; background: #16875b; color: #fff; font-weight: 600; }
+  input { box-sizing: border-box; width: 100%; font: inherit; padding: 6px; border-radius: 6px; margin: 8px 0; }
+  summary { cursor: pointer; margin-top: 10px; }
+</style>
+<h1>Satchelink</h1>
+<section>
+  <h2>Where your saves go</h2>
+  <p class="muted">A Satchelink folder in your Google Drive.</p>
+  <p id="driveState" role="status"></p>
+  <button id="drive" class="primary" hidden>Connect Google Drive</button>
+</section>
+<section>
+  <h2>Text of X posts</h2>
+  <p class="muted">Saves a post's words along with its link. A service called Firecrawl fetches them: it gets the post's public link, and each post uses 1 of your Firecrawl credits.</p>
+  <p id="textState" role="status"></p>
+  <button id="on" class="primary" hidden>Turn on</button>
+  <button id="off" hidden>Turn off</button>
+  <details id="advanced">
+    <summary>Advanced: use an API key instead</summary>
+    <input id="key" type="password" placeholder="fc-…" autocomplete="off" aria-label="Firecrawl API key">
+    <button id="keep">Save key</button>
+  </details>
+</section>
+<script type="module" src="settings.js"></script>

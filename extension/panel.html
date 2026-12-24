@@ -19,8 +19,6 @@
   .page { max-height: 55vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #8884; border-radius: 6px; padding: 10px; }
   blockquote { margin: 10px 0; padding-left: 10px; border-left: 3px solid #16875b; white-space: pre-wrap; }
   a { color: inherit; overflow-wrap: anywhere; }
-  input { box-sizing: border-box; width: 100%; font: inherit; padding: 6px; border-radius: 6px; }
-  summary { cursor: pointer; margin-top: 12px; }
   textarea { box-sizing: border-box; width: 100%; min-height: 160px; font: inherit; padding: 8px; border-radius: 6px; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 </style>
@@ -35,18 +33,7 @@
   </div>
   <p><a id="folder" target="_blank" hidden>Open Drive folder ↗</a></p>
   <small id="account"></small>
-  <details>
-    <summary>Text of X posts</summary>
-    <p class="muted">With Firecrawl connected, saving an X post also saves its text (1 credit). Firecrawl gets the post's public link.</p>
-    <button id="connect" class="primary">Connect Firecrawl</button>
-    <p id="keyState" class="muted" role="status"></p>
-    <button id="forget" hidden>Disconnect</button>
-    <details id="paste">
-      <summary>Or paste an API key</summary>
-      <input id="key" type="password" placeholder="fc-…" autocomplete="off" aria-label="Firecrawl API key">
-      <div class="actions"><button id="keep">Save key</button></div>
-    </details>
-  </details>
+  <p><button id="settings">⚙ Settings</button></p>
 </section>
 <section id="note" hidden></section>
 <script type="module" src="panel.js"></script>
