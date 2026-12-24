@@ -35,6 +35,8 @@ const PAUSE = icon('M5.5 3.5v9M10.5 3.5v9');
 const PLAY = icon('M5 3.5l7.5 4.5L5 12.5z');
 const CLOSE = icon('M4 4l8 8M12 4l-8 8');
 const SEND = icon('M8 13V3.5M4 7l4-4 4 4');
+const STOP = icon('M5 5h6v6H5z');
+const NOTE_ADD = icon('M8.5 2.5H3v11h9.5V8M12 1.5v5M9.5 4h5M5.5 8.5h3M5.5 11h4.5');
 const ALERT = icon('M8 2.5l6 11H2zM8 6.5v3.2M8 11.7v.1');
 
 let saves = [];
@@ -456,7 +458,7 @@ async function show(save) {
   const asking = button('Ask about this article…', () => chat.open(), 'ask');
   asking.ariaExpanded = 'false';
   chat = questions({
-    dock: el('chat'), make, button, tool, article, icons: {send: SEND, close: CLOSE},
+    dock: el('chat'), make, button, tool, article, icons: {send: SEND, stop: STOP, add: NOTE_ADD, done: CHECK, close: CLOSE},
     load: async () => {
       const latest = parseNote(await readSave(save.id, deps));
       return readable([...latest.highlights, latest.page].join('\n\n'));
@@ -469,6 +471,7 @@ async function show(save) {
     },
     onOpen: (opened) => {
       asking.ariaExpanded = String(opened);
+      asking.hidden = opened; // The real box is at the bottom: two would be one too many.
       if (opened) compose(false);
       else asking.focus();
     },

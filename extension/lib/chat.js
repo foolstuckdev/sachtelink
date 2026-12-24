@@ -15,16 +15,17 @@ export function questions({dock, make, button, tool, icons, article, load, keep,
   const retry = button('Retry', () => run(turns.at(-1)));
   const input = make('textarea', {id: 'question', rows: 1, placeholder: 'Ask about this article', ariaLabel: 'Your question'});
   const send = tool(icons.send, 'Ask', () => submit());
-  const stopper = button('Stop', () => working?.abort());
+  const stopper = tool(icons.stop, 'Stop', () => working?.abort());
   const head = make('div', {className: 'head'},
-    make('span', {className: 'dim small', textContent: 'Answered from this article, on this computer'}), tool(icons.close, 'Close questions', () => close()));
-  dock.replaceChildren(head, thread, status, problem, setup, retry, make('div', {className: 'entry'}, input, send, stopper));
+    make('span', {className: 'dim small', textContent: 'Answered on this computer'}), tool(icons.close, 'Close questions', () => close()));
+  dock.replaceChildren(head, thread, problem, setup, retry, make('div', {className: 'entry'}, input, send, stopper));
 
   const set = (node, text) => {
     node.hidden = !text;
     if (node.textContent !== text) node.textContent = text;
   };
-  const bottom = () => { thread.scrollTop = thread.scrollHeight; };
+  // A new question goes to the top, so its answer is read from the start.
+  const reveal = (turn) => { thread.scrollTop = turn.node.offsetTop - thread.offsetTop; };
   const busy = (on) => { send.hidden = on; stopper.hidden = !on; };
   const clear = () => { set(status, ''); set(problem, ''); setup.hidden = retry.hidden = true; };
   busy(false);
@@ -32,15 +33,19 @@ export function questions({dock, make, button, tool, icons, article, load, keep,
 
   function draw(turn) {
     const body = make('div');
-    const add = button('Add to note', async () => {
+    const add = tool(icons.add, 'Add to note', async () => {
       await keep(turn.question, turn.answer);
       turn.kept = true;
-      add.textContent = 'Added to note';
+      add.innerHTML = icons.done; // Fixed markup.
+      add.title = add.ariaLabel = 'Added to note';
       add.disabled = true;
-    });
+    }, 'add');
     add.hidden = true;
-    thread.append(make('div', {className: 'turn'}, make('p', {className: 'asked', textContent: turn.question}), body, add));
+    turn.node = make('div', {className: 'turn'},
+      make('div', {className: 'head'}, make('p', {className: 'asked', textContent: turn.question}), add), body);
+    thread.append(turn.node);
     turn.show = (text) => body.replaceChildren(article(text));
+    turn.note = (text) => body.append(make('p', {className: 'dim small', textContent: text}));
     turn.done = () => { add.hidden = false; };
   }
 
@@ -51,7 +56,10 @@ export function questions({dock, make, button, tool, icons, article, load, keep,
     const abort = working = new AbortController();
     const mine = () => working === abort && !closed;
     busy(true);
+    turn.show('');
+    turn.node.append(status); // It waits where the answer will appear.
     set(status, 'Getting ready…');
+    reveal(turn);
     try {
       turn.answer = await answer(turn.question, {
         article: text,
@@ -59,7 +67,7 @@ export function questions({dock, make, button, tool, icons, article, load, keep,
         api: globalThis.LanguageModel,
         signal: abort.signal,
         onStage: (stage) => mine() && set(status, stage.stage === 'write' ? 'Thinking…' : STAGE[stage.stage](stage)),
-        onText: (partial) => { if (mine()) { turn.show(partial); bottom(); } },
+        onText: (partial) => { if (mine()) { turn.partial = partial; turn.show(partial); set(status, ''); } },
       });
       if (!mine()) return;
       turn.show(turn.answer);
@@ -69,14 +77,13 @@ export function questions({dock, make, button, tool, icons, article, load, keep,
       if (closed || working !== abort) return;
       set(status, '');
       const failed = askProblem(error);
-      if (!failed) return turn.show('Stopped.');
+      if (!failed) return turn.note('Stopped.');
       console.warn('[satchelink]', error);
       set(problem, failed.text);
       setup.hidden = !failed.setup;
       retry.hidden = !failed.retry;
     } finally {
       if (working === abort) { working = undefined; if (!closed) busy(false); }
-      bottom();
     }
   }
 
@@ -90,7 +97,6 @@ export function questions({dock, make, button, tool, icons, article, load, keep,
     const turn = {question};
     turns.push(turn);
     draw(turn);
-    bottom();
     return run(turn);
   }
 
