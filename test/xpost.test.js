@@ -11,7 +11,7 @@ const article = {article: {article_results: {result: {title: 'Training a VAD', c
     {type: 'unordered-list-item', text: '479 KB', entityRanges: []},
     {type: 'blockquote', text: 'is a human talking?', entityRanges: []},
     {type: 'atomic', text: ' ', entityRanges: [{key: 0}]},
-    {type: 'unordered-list-item', text: 'code', entityRanges: [{key: 9}]},
+    {type: 'unordered-list-item', text: 'code', entityRanges: [{key: 9, offset: 0, length: 4}]},
   ],
   entityMap: [{key: '0', value: {type: 'DIVIDER', data: {}}}, {key: '9', value: {type: 'LINK', data: {url: 'https://github.com/a/vad'}}}],
 }}}}, legacy: {full_text: 'https://t.co/x'}};
@@ -21,7 +21,7 @@ test('only single posts and articles are looked up', () => {
   for (const u of ['https://x.com/home', 'https://x.com/a', 'https://a.dev/a/status/1', 'nonsense']) assert.ok(!isXPost(u), u);
 });
 test('an article becomes Markdown with its headings and links', () => {
-  assert.equal(postText(article), 'why you should care\n\n# the data\n\n## data beat size\n\n- 479 KB\n\n> is a human talking?\n\n- code (https://github.com/a/vad)');
+  assert.equal(postText(article), 'why you should care\n\n# the data\n\n## data beat size\n\n- 479 KB\n\n> is a human talking?\n\n---\n\n- [code](https://github.com/a/vad)');
 });
 test('headings stay headings inside a note', () => {
   const md = setPage(toMarkdown(buildItem({pageUrl: 'https://x.com/a/status/1', tabTitle: 'T'}, new Date())), postText(article));

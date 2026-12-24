@@ -8,23 +8,59 @@ export function isXPost(address) {
   return /(^|\.)(x|twitter)\.com$/.test(hostname) && POST.test(pathname);
 }
 
-const PREFIX = {'header-one': '# ', 'header-two': '## ', 'header-three': '### ', 'unordered-list-item': '- ', 'ordered-list-item': '1. ', blockquote: '> '};
+const PREFIX = {'header-one': '# ', 'header-two': '## ', 'header-three': '### ', 'unordered-list-item': '- ', blockquote: '> '};
+const image = (media) => (media?.media_info?.original_img_url ? `![](${media.media_info.original_img_url})` : '');
+
+// Bold and links as Markdown. Spaces stay outside the marks, or Markdown ignores them.
+function marked({text, type, inlineStyleRanges = [], entityRanges = []}, entities) {
+  const wraps = [
+    // Headings are bold already.
+    ...(type.startsWith('header') ? [] : inlineStyleRanges.filter((r) => r.style === 'Bold').map((r) => ({...r, open: '**', close: '**'}))),
+    ...entityRanges.flatMap((r) => {
+      const url = entities.get(String(r.key))?.data?.url;
+      return url ? [{...r, open: '[', close: `](${url})`}] : [];
+    }),
+  ];
+  const inserts = [];
+  for (const {offset, length, open, close} of wraps) {
+    const part = text.slice(offset, offset + length);
+    const start = offset + part.length - part.trimStart().length;
+    const end = offset + part.trimEnd().length;
+    if (end > start) inserts.push([start, open], [end, close]);
+  }
+  let out = '';
+  let last = 0;
+  for (const [index, mark] of inserts.sort((a, b) => a[0] - b[0])) {
+    out += text.slice(last, index) + mark;
+    last = index;
+  }
+  return (out + text.slice(last)).trim();
+}
 
 export function postText(post) {
-  const state = post.article?.article_results?.result?.content_state;
+  const article = post.article?.article_results?.result;
+  const state = article?.content_state;
   if (!state) {
     const text = post.note_tweet?.note_tweet_results?.result?.text ?? post.legacy?.full_text ?? '';
-    return /^https:\/\/t\.co\/\S+$/.test(text) ? '' : text; // A bare short link says nothing.
+    const photos = (post.legacy?.extended_entities?.media ?? []).filter((m) => m.type === 'photo').map((m) => `![](${m.media_url_https})`);
+    const words = /^https:\/\/t\.co\/\S+$/.test(text) ? '' : text; // A bare short link says nothing.
+    return [words, ...photos].filter(Boolean).join('\n\n');
   }
   const entities = new Map(Object.values(state.entityMap ?? {}).map((e) => [String(e.key), e.value]));
-  return state.blocks
-    .filter((block) => block.type !== 'atomic' && block.text.trim())
-    .map((block) => {
-      const links = (block.entityRanges ?? []).map((r) => entities.get(String(r.key))?.data?.url).filter(Boolean);
-      const after = links.length ? ` (${links.join(', ')})` : '';
-      return `${PREFIX[block.type] ?? ''}${block.text.trim()}${after}`;
-    })
-    .join('\n\n');
+  const media = new Map((article.media_entities ?? []).map((m) => [String(m.media_id), m]));
+  let number = 0;
+  const parts = state.blocks.map((block) => {
+    number = block.type === 'ordered-list-item' ? number + 1 : 0;
+    if (block.type === 'atomic') {
+      const entity = entities.get(String(block.entityRanges?.[0]?.key));
+      if (entity?.type === 'DIVIDER') return '---';
+      if (entity?.type === 'MARKDOWN') return entity.data.markdown?.trim() ?? '';
+      return (entity?.data?.mediaItems ?? []).map((item) => image(media.get(String(item.mediaId)))).filter(Boolean).join('\n\n');
+    }
+    if (!block.text.trim()) return '';
+    return `${number ? `${number}. ` : PREFIX[block.type] ?? ''}${marked(block, entities)}`;
+  });
+  return [image(article.cover_media), ...parts].filter(Boolean).join('\n\n');
 }
 
 export async function fetchPost(address, key, fetch) {

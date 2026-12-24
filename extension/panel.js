@@ -5,7 +5,7 @@ import {parseNote, setNotes, sameLink, wantsPageText, cleanTitle} from './lib/no
 import {drive, cached} from './lib/auth.js';
 import {isXPost, fetchPost, keptText, forgetText} from './lib/xpost.js';
 import {withCredential} from './lib/firecrawl.js';
-import {site, dayLabel, timeLabel, meta, blocks, search, friendly, unsavable} from './lib/ui.js';
+import {site, dayLabel, timeLabel, meta, blocks, inline, search, friendly, unsavable} from './lib/ui.js';
 import {autosave} from './lib/draft.js';
 import {renderSettings, wireSettings} from './lib/settings.js';
 
@@ -247,15 +247,29 @@ const getPostText = (url) => keptText(url, chrome.storage.local,
   () => withCredential({storage: chrome.storage.local, fetch: send}, (key) => fetchPost(url, key, send)));
 const dim = (textContent) => make('p', {className: 'dim', textContent, role: 'status'});
 
+const rich = (text) => inline(text).map(({text: words, bold, href}) =>
+  href ? make('a', {href, textContent: words, target: '_blank', rel: 'noreferrer'}) : bold ? make('strong', {textContent: words}) : words);
+
+// Images stay where X keeps them; if one is gone, its address is left in place.
+function picture(src) {
+  const node = make('img', {src, alt: 'Image from the saved page', loading: 'lazy', referrerPolicy: 'no-referrer'});
+  node.addEventListener('error', () => node.replaceWith(make('a', {href: src, textContent: 'Image unavailable', target: '_blank', rel: 'noreferrer'})));
+  return node;
+}
+
 function article(page) {
   const box = make('div', {className: 'page'});
   let list;
-  for (const {type, text} of blocks(page)) {
+  for (const {type, text, level, ordered, src} of blocks(page)) {
     if (type !== 'li') list = undefined;
     if (type === 'li') {
-      if (!list) box.append(list = make('ul'));
-      list.append(make('li', {textContent: text}));
-    } else box.append(make(type === 'h' ? 'h4' : 'p', {textContent: text}));
+      if (!list || list.tagName !== (ordered ? 'OL' : 'UL')) box.append(list = make(ordered ? 'ol' : 'ul'));
+      list.append(make('li', {}, ...rich(text)));
+    } else if (type === 'img') box.append(picture(src));
+    else if (type === 'hr') box.append(make('hr'));
+    else if (type === 'code') box.append(make('pre', {textContent: text}));
+    else if (type === 'quote') box.append(make('blockquote', {}, ...rich(text)));
+    else box.append(make(type === 'h' ? (level === 1 ? 'h3' : 'h4') : 'p', {}, ...rich(text)));
   }
   return box;
 }

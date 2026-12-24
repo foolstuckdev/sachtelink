@@ -19,14 +19,28 @@ export function meta({url, has}, time) {
   return [site(url), time, ...(kept ? (kept.length ? kept : ['link only']) : [])].filter(Boolean).join(' · ');
 }
 
-// Just enough of Markdown to read page text: headings, list items, paragraphs.
+// Just enough of Markdown to read saved text.
 export function blocks(text) {
   const out = [];
-  let open;
+  let open; // The paragraph being read.
+  let code;
   for (const line of text.split('\n')) {
-    const heading = line.match(/^#{1,6} +(.*)$/);
-    const item = line.match(/^\s*[-*] +(.*)$/);
-    if (heading || item) out.push({type: heading ? 'h' : 'li', text: (heading ?? item)[1]});
+    if (line.startsWith('```')) {
+      if (code) code = undefined;
+      else out.push(code = {type: 'code', text: ''});
+      open = undefined;
+      continue;
+    }
+    if (code) { code.text += `${code.text ? '\n' : ''}${line}`; continue; }
+    const image = line.match(/^!\[[^\]]*\]\((https:\/\/[^\s)]+)\)$/);
+    const heading = line.match(/^(#{1,6}) +(.*)$/);
+    const item = line.match(/^\s*(?:([-*])|\d+\.) +(.*)$/);
+    const quote = line.match(/^> ?(.*)$/);
+    if (image) out.push({type: 'img', src: image[1]});
+    else if (line === '---') out.push({type: 'hr'});
+    else if (heading) out.push({type: 'h', level: heading[1].length, text: heading[2]});
+    else if (item) out.push({type: 'li', ordered: !item[1], text: item[2]});
+    else if (quote) out.push({type: 'quote', text: quote[1]});
     else if (line.trim()) {
       const plain = line.replace(/^\\(?=#)/, '');
       if (open) open.text += `\n${plain}`;
@@ -35,6 +49,19 @@ export function blocks(text) {
     }
     open = undefined;
   }
+  return out;
+}
+
+// Splits a line into plain, bold and linked pieces. Only web links become links.
+export function inline(text) {
+  const out = [];
+  let last = 0;
+  for (const match of text.matchAll(/\*\*(.+?)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g)) {
+    if (match.index > last) out.push({text: text.slice(last, match.index)});
+    out.push(match[1] ? {text: match[1], bold: true} : {text: match[2], href: match[3]});
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) out.push({text: text.slice(last)});
   return out;
 }
 

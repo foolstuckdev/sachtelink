@@ -23,7 +23,7 @@ test('days are named the way people say them', () => {
 });
 test('page text shows headings and lists without the marks', () => {
   assert.deepEqual(blocks('# One\n\nwords\nmore\n\n- a\n- b\n\\## Notes'), [
-    {type: 'h', text: 'One'}, {type: 'p', text: 'words\nmore'}, {type: 'li', text: 'a'}, {type: 'li', text: 'b'}, {type: 'p', text: '## Notes'},
+    {type: 'h', level: 1, text: 'One'}, {type: 'p', text: 'words\nmore'}, {type: 'li', ordered: false, text: 'a'}, {type: 'li', ordered: false, text: 'b'}, {type: 'p', text: '## Notes'},
   ]);
 });
 test('search looks in the title and the link, every word', () => {

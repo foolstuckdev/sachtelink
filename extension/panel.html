@@ -66,7 +66,14 @@
   .page { overflow-wrap: anywhere; }
   .page p, .page li { margin: 0 0 8px; white-space: pre-wrap; line-height: 1.6; }
   .page h4 { margin: 14px 0 6px; font-size: 13px; }
-  .page ul { list-style: disc; padding-left: 18px; }
+  .page ul, .page ol { margin: 0 0 8px; padding-left: 20px; }
+  .page ul { list-style: disc; }
+  .page ol { list-style: decimal; }
+  .page h3 { margin: 24px 0 8px; font-size: 15px; }
+  .page img { display: block; max-width: 100%; height: auto; margin: 12px 0; border-radius: 8px; }
+  .page hr { width: 40%; margin: 20px auto; border: 0; border-top: 1px solid var(--line); }
+  .page pre { overflow-x: auto; padding: 10px; border-radius: 6px; background: var(--hover); font-size: 12px; }
+  .page a { display: inline; min-height: 0; line-height: inherit; }
   textarea { min-height: 56px; max-height: 40vh; padding: 8px; resize: vertical; field-sizing: content; }
   .hint { margin: 4px 0 0; font-size: 12px; color: var(--dim); }
 
