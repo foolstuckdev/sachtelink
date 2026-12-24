@@ -20,7 +20,7 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 ## Using it
 
 - Toolbar button: opens the side panel. **Save this page** saves the tab you are on.
-  Click a save to read it, paste your own notes under it, export it or move it to Drive's
+  Click a save to read it (or hover and click the bin twice to trash it), paste your own notes under it, export it or move it to Drive's
   trash (recoverable there for 30 days).
 - One note per link: saving it again writes only new highlights or changed page text, and
   identical extra copies are moved to Drive's trash.

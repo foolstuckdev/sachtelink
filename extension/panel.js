@@ -49,7 +49,18 @@ function renderList() {
   el('list').replaceChildren(...saves.map((save) => {
     const row = button(save.title, () => show(save));
     row.append(make('small', {textContent: new Date(save.createdTime).toLocaleString()}));
-    return make('li', {}, row);
+    row.className = 'row';
+    const bin = button('🗑', async (self) => {
+      if (self.textContent === '🗑') { self.textContent = 'Delete?'; return; }
+      self.disabled = true;
+      await trash(save);
+    });
+    bin.className = 'bin';
+    bin.title = 'Move to Drive trash';
+    bin.ariaLabel = `Delete ${save.title}`;
+    const item = make('li', {}, row, bin);
+    item.addEventListener('mouseleave', () => { bin.textContent = '🗑'; });
+    return item;
   }));
   el('export').hidden = saves.length === 0;
 }
@@ -75,6 +86,12 @@ async function refresh() {
 function back() {
   el('note').hidden = true;
   el('browse').hidden = false;
+}
+
+async function trash(save) {
+  await trashSave(save.id, deps);
+  back();
+  await refresh();
 }
 
 async function show(save) {
@@ -103,9 +120,7 @@ async function show(save) {
       button('Export', async () => download(save.name, await readSave(save.id, deps))),
       button('Delete', async (self) => {
         if (self.textContent === 'Delete') { self.textContent = 'Click again to move to Drive trash'; return; }
-        await trashSave(save.id, deps);
-        back();
-        await refresh();
+        await trash(save);
       })),
   );
   el('browse').hidden = true;
