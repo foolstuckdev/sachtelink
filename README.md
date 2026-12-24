@@ -47,3 +47,11 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 - The panel shows one screen at a time. **Export all saves** and the Drive folder link are in Settings.
 - Opening an X post that was saved without its text fetches it then, if post text is on (1 credit).
 - X articles are saved whole: images are copied into the Markdown file (up to 3.5 MB per post; past that they stay links).
+
+## Where saves live
+
+- Everything is written to this device first, so the panel is instant and works without sign-in.
+- With Google Drive connected, the background worker copies creates, edits and deletes to Drive,
+  and brings in changes from your other devices (on opening the panel, and every 5 minutes).
+- Offline or signed out, changes wait here and are sent later. Removing the extension removes
+  anything that had not reached Drive.

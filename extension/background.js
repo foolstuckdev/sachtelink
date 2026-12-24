@@ -4,6 +4,9 @@ import {saveNote} from './lib/library.js';
 import {isXPost, fetchPost, keptText, forgetText} from './lib/xpost.js';
 import {withCredential} from './lib/firecrawl.js';
 import {cached} from './lib/auth.js';
+import {homeOf} from './lib/home.js';
+import {localStore, deviceTable} from './lib/local.js';
+import {sync} from './lib/sync.js';
 import {saving, saved, failed} from './lib/state.js';
 
 export async function handle(info, tab, {save, readPage, fetchPost, forget, progress, remember, notify, now}) {
@@ -56,6 +59,48 @@ function remember(change) {
 let saves = Promise.resolve();
 const inTurn = (work) => (saves = saves.catch(() => {}).then(work));
 
+const silentToken = async () => (await chrome.identity.getAuthToken({interactive: false})).token;
+
+// Drive, as sync uses it: never a sign-in window from the background.
+const driveDeps = () => ({
+  getToken: silentToken,
+  dropToken: (token) => chrome.identity.removeCachedAuthToken({token}),
+  fetch: async (url, init = {}) => {
+    const request = `${init.method ?? 'GET'} ${new URL(url).pathname}`;
+    step(request);
+    const response = await fetch(url, init);
+    step(`${request} → ${response.status}`);
+    return response;
+  },
+});
+
+async function syncOnce(table) {
+  if (await homeOf(chrome.storage.local, silentToken) !== 'drive') return;
+  const local = localStore(table);
+  const report = (error, extra = {}) => chrome.storage.local.set({sync: {at: Date.now(), error, ...extra}});
+  try {
+    const remote = driveDeps();
+    const email = await accountEmail(remote);
+    const {syncAccount} = await chrome.storage.local.get('syncAccount');
+    if (email && syncAccount && email !== syncAccount) await local.forgetRemote();
+    if (email) await chrome.storage.local.set({syncAccount: email});
+    const {changed, folderId} = await sync(local, remote);
+    await remember((state) => ({...state, ...(email && {email}), ...(folderId && {folderId})}));
+    await report('', {changed});
+  } catch (error) {
+    step(`not synced: ${error.message}`); // What is waiting goes next time.
+    await report(error.message);
+  }
+}
+
+// One sync at a time. A change that arrives during one gets another after it.
+let running = Promise.resolve();
+let waiting;
+export function syncNow(table = deviceTable()) {
+  waiting ??= running = running.then(() => { waiting = undefined; return syncOnce(table); }).catch(() => {});
+  return waiting;
+}
+
 // Runs inside the page: the longest article or main area, or else the whole body.
 function pageText() {
   const areas = [...document.querySelectorAll('article, main, [role="main"]')];
@@ -63,7 +108,7 @@ function pageText() {
   return (best.length > 500 ? best : document.body.innerText).slice(0, 200_000);
 }
 
-export function chromeDeps() {
+export function chromeDeps(table = deviceTable()) {
   return {
     now: () => new Date(),
     // Replaces the last result, so an old tick never stands in for this save.
@@ -91,28 +136,8 @@ export function chromeDeps() {
         return '';
       }
     },
-    save: (file) => inTurn(async () => {
-      const drive = {
-        getToken: async () => {
-          step('asking Chrome to sign in to Google');
-          await remember((state) => saving(state, 'Waiting for Google sign-in', Date.now()));
-          const {token} = await chrome.identity.getAuthToken({interactive: true});
-          step('signed in');
-          await remember((state) => saving(state, 'Uploading to Drive', Date.now()));
-          return token;
-        },
-        dropToken: (token) => chrome.identity.removeCachedAuthToken({token}),
-        fetch: async (url, init) => {
-          const request = `${init.method ?? 'GET'} ${new URL(url).pathname}`;
-          step(request);
-          const response = await fetch(url, init);
-          step(`${request} → ${response.status}`);
-          return response;
-        },
-      };
-      const result = await cached((titles) => saveNote(file, titles, drive));
-      return {...result, email: await accountEmail(drive)};
-    }),
+    // Onto this device at once. Drive hears about it afterwards.
+    save: (file) => inTurn(() => cached((titles) => saveNote(file, titles, {local: localStore(table)}))),
     // The badge shows the result even when macOS notifications are off for Chrome.
     notify: async (title, message) => {
       const saved = title.startsWith('Saved');
@@ -127,16 +152,22 @@ export function chromeDeps() {
 }
 
 if (globalThis.chrome) {
+  const soon = () => chrome.alarms.create('sync', {periodInMinutes: 5}); // Retries, and brings in other devices.
+  chrome.runtime.onStartup.addListener(() => { soon(); syncNow(); });
+  chrome.alarms.onAlarm.addListener(({name}) => { if (name === 'sync') syncNow(); });
   chrome.runtime.onInstalled.addListener(() => {
+    soon();
     chrome.contextMenus.create({id: 'send', title: 'Send to Satchelink', contexts: ['page', 'link', 'selection']});
   });
-  chrome.contextMenus.onClicked.addListener((info, tab) => handle(info, tab, chromeDeps()));
+  const saveThenSync = async (info, tab) => { await handle(info, tab, chromeDeps()); await syncNow(); };
+  chrome.contextMenus.onClicked.addListener(saveThenSync);
   chrome.commands.onCommand.addListener((command, tab) => {
-    if (command === 'save-page') handle({pageUrl: tab.url}, tab, chromeDeps());
+    if (command === 'save-page') saveThenSync({pageUrl: tab.url}, tab);
   });
   chrome.sidePanel.setPanelBehavior({openPanelOnActionClick: true});
   // The panel asks; the worker saves, so closing the panel does not stop it.
   chrome.runtime.onMessage.addListener(({type, tab}) => {
-    if (type === 'save') handle({pageUrl: tab.url}, tab, chromeDeps());
+    if (type === 'save') saveThenSync({pageUrl: tab.url}, tab);
+    if (type === 'sync') syncNow();
   });
 }

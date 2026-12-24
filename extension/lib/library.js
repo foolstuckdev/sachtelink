@@ -1,5 +1,5 @@
 import {parseNote, cleanTitle, sameLink, addText, setPage} from './note.js';
-import {listSaves, readSave, saveToDrive, updateSave, trashSave} from './drive.js';
+import {listSaves, readSave, writeSave, updateSave, trashSave} from './store.js';
 
 // Adds title, link and what was kept to each file, reading a note again only when it changed.
 export async function describe(files, cache, deps) {
@@ -31,7 +31,7 @@ export async function exportAll(files, deps, onEach = () => {}) {
 export async function saveNote(file, cache, deps) {
   const list = await describe(await listSaves(deps), cache, deps);
   const match = list.find((save) => sameLink(save.url, file.url));
-  if (!match) return saveToDrive(file, deps);
+  if (!match) return writeSave(file, deps);
   const old = await readSave(match.id, deps);
   const next = setPage(addText(old, file.text), file.page);
   if (next !== old) await updateSave(match.id, next, deps);

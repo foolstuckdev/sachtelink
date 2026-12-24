@@ -1,6 +1,7 @@
 // Saves one Markdown file into the "Satchelink" folder in Google Drive.
 const FILES = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+// Drive's own change time, kept so sync can tell what changed elsewhere.
 const FOLDER = 'application/vnd.google-apps.folder';
 
 // Sends a request with the Google token, renewing it once if it has expired.
@@ -22,7 +23,7 @@ function api({getToken, dropToken, fetch}) {
   };
 }
 
-export async function saveToDrive({name, content}, deps) {
+export async function saveToDrive({name, content, createdTime}, deps) {
   const request = api(deps);
   const call = async (url, init) => (await request(url, init)).json();
 
@@ -39,10 +40,10 @@ export async function saveToDrive({name, content}, deps) {
 
   const boundary = `satchelink-${crypto.randomUUID()}`;
   const part = (type, body) => `--${boundary}\r\nContent-Type: ${type}; charset=UTF-8\r\n\r\n${body}\r\n`;
-  const uploaded = await call(`${UPLOAD}&fields=id`, {
+  const uploaded = await call(`${UPLOAD}&fields=id,modifiedTime`, {
     method: 'POST',
     headers: {'Content-Type': `multipart/related; boundary=${boundary}`},
-    body: part('application/json', JSON.stringify({name, parents: [folder.id], mimeType: 'text/markdown'}))
+    body: part('application/json', JSON.stringify({name, parents: [folder.id], mimeType: 'text/markdown', ...(createdTime && {createdTime})}))
       + part('text/markdown', content) + `--${boundary}--`,
   });
   return {...uploaded, folderId: folder.id};
@@ -95,10 +96,21 @@ async function setTrashed(id, trashed, deps) {
 export const trashSave = (id, deps) => setTrashed(id, true, deps);
 export const restoreSave = (id, deps) => setTrashed(id, false, deps);
 
+// Only a clear yes counts: a file we cannot see is not the same as a deleted one.
+export async function isTrashed(id, deps) {
+  try {
+    return (await (await api(deps)(`${FILES}/${encodeURIComponent(id)}?fields=trashed`)).json()).trashed === true;
+  } catch (error) {
+    if (/Google Drive: 404/.test(error.message)) return false;
+    throw error;
+  }
+}
+
 export async function updateSave(id, content, deps) {
-  await api(deps)(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media`, {
+  const res = await api(deps)(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media&fields=modifiedTime`, {
     method: 'PATCH',
     headers: {'Content-Type': 'text/markdown; charset=UTF-8'},
     body: content,
   });
+  return res.json().catch(() => ({}));
 }

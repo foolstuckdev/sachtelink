@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {handle, chromeDeps} from '../extension/background.js';
+import {handle, chromeDeps, syncNow} from '../extension/background.js';
 function deps(save = async () => {}) {
   const saved = [], notes = [];
   const changes = [];
@@ -28,7 +28,7 @@ test('save failure is reported', async () => {
 });
 test('manifest asks for no more than needed', () => {
   const m = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));
-  assert.deepEqual(m.permissions, ['contextMenus', 'activeTab', 'scripting', 'identity', 'notifications', 'storage', 'sidePanel', 'tabs']);
+  assert.deepEqual(m.permissions, ['contextMenus', 'activeTab', 'scripting', 'identity', 'notifications', 'storage', 'unlimitedStorage', 'alarms', 'sidePanel', 'tabs']);
   assert.deepEqual(m.host_permissions, ['https://www.googleapis.com/*', 'https://api.firecrawl.dev/*', 'https://www.firecrawl.dev/*', 'https://pbs.twimg.com/*']);
   assert.deepEqual(m.oauth2.scopes, ['https://www.googleapis.com/auth/drive.file']);
   assert.equal(m.content_scripts, undefined);
@@ -52,22 +52,26 @@ test('the badge shows progress, then a tick that clears itself', async (t) => {
   t.mock.timers.tick(60000);
   assert.equal(badge.at(-1), '!');
 });
-test('each step is logged, without the token', async (t) => {
+test('each sync step is logged, without the token', async (t) => {
   const lines = [];
   t.mock.method(console, 'log', (...a) => lines.push(a.join(' ')));
   t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(
     String(url).includes('upload') ? {id: 'f'} : {files: String(url).includes('folder') ? [{id: 'd'}] : []})));
+  const data = {home: 'drive'};
   globalThis.chrome = {
     action: {setTitle() {}},
-    storage: {local: {get: async () => ({}), set: async () => {}}},
-    identity: {getAuthToken: async () => ({token: 'SECRET'})},
+    storage: {local: {get: async (k) => ({[k]: data[k]}), set: async (o) => Object.assign(data, o)}},
+    identity: {getAuthToken: async ({interactive}) => { assert.equal(interactive, false); return {token: 'SECRET'}; }},
   };
   t.after(() => { delete globalThis.chrome; });
-  await chromeDeps().save({name: 'a.md', content: 'x'});
+  const rows = new Map([['1', {id: '1', name: 'a.md', content: 'x', createdTime: '2026-12-24T00:00:00Z', modifiedTime: 'm', dirty: true}]]);
+  await syncNow({all: async () => [...rows.values()], get: async (id) => rows.get(id), put: async (r) => rows.set(r.id, r), delete: async (id) => rows.delete(id)});
   const out = lines.join('\n');
-  for (const s of ['asking Chrome to sign in', 'signed in', 'GET /drive/v3/files', 'POST /upload/drive/v3/files', '200'])
-    assert.ok(out.includes(s), s);
+  for (const s of ['GET /drive/v3/files', 'POST /upload/drive/v3/files', '200']) assert.ok(out.includes(s), s);
   assert.ok(!out.includes('SECRET'));
+  assert.equal(rows.get('1').driveId, 'f');
+  assert.equal(data.sync.error, '');
+  assert.equal(data.state.folderId, 'd');
 });
 test('the panel is told how each save ended', async () => {
   const good = deps();
@@ -82,4 +86,19 @@ test('saving a link a second time says so', async () => {
   d.save = async () => ({id: '1', existing: true, updated: false});
   await handle({pageUrl: 'https://a.dev/'}, {title: 'Guide'}, d);
   assert.equal(d.notes.at(-1).message, 'Already saved: Guide');
+});
+test('without Drive, saving never asks Google for anything', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(globalThis, 'fetch', async () => assert.fail('went online'));
+  const data = {home: 'local'}, rows = new Map();
+  globalThis.chrome = {
+    action: {setTitle() {}},
+    storage: {local: {get: async (k) => ({[k]: data[k]}), set: async (o) => Object.assign(data, o)}},
+    identity: {getAuthToken: async () => assert.fail('asked Google')},
+  };
+  t.after(() => { delete globalThis.chrome; });
+  const table = {all: async () => [...rows.values()], get: async (id) => rows.get(id), put: async (r) => rows.set(r.id, r), delete: async (id) => rows.delete(id)};
+  const result = await chromeDeps(table).save({name: 'a.md', content: '---\nurl: "https://a.dev/"\n---\n', url: 'https://a.dev/', text: '', page: ''});
+  assert.ok(result.id);
+  assert.equal(rows.size, 1);
 });

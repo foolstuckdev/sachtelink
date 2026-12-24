@@ -1,5 +1,7 @@
 import {view} from './lib/state.js';
-import {listSaves, readSave, trashSave, restoreSave, updateSave} from './lib/drive.js';
+import {listSaves, readSave, trashSave, restoreSave, updateSave} from './lib/store.js';
+import {homeOf} from './lib/home.js';
+import {localStore, deviceTable} from './lib/local.js';
 import {describe, exportAll, extraCopies, removeCopies, addPostText} from './lib/library.js';
 import {parseNote, setNotes, sameLink, wantsPageText, cleanTitle} from './lib/note.js';
 import {drive, cached} from './lib/auth.js';
@@ -19,7 +21,6 @@ const BIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6 4V
 
 let saves = [];
 let loaded = false;
-let signedOut = false;
 let tab; // Kept up to date, so Save can ask for site access the moment it is clicked.
 let open; // The save being read: {autosave, id}.
 let screen = 'library';
@@ -29,7 +30,10 @@ const tried = new Set(); // Posts already asked for, so a failure does not spend
 let writes = Promise.resolve(); // One change to a note at a time.
 const inTurn = (work) => (writes = writes.catch(() => {}).then(work));
 let fade;
-let deps = drive(false); // Quiet until you ask to sign in.
+const deps = {local: localStore(deviceTable())}; // Everything you see and do is on this device first.
+let home; // 'drive', 'local', or not chosen yet.
+// The worker copies it to Drive behind you.
+const requestSync = () => { if (home === 'drive') chrome.runtime.sendMessage({type: 'sync'}); };
 
 // One message at the bottom, always on screen, with the way out of it.
 let toastTimer;
@@ -44,8 +48,20 @@ function toast(text, label, action, lasts) {
   if (lasts) toastTimer = setTimeout(() => { box.hidden = true; }, lasts);
 }
 
+const silentToken = async () => (await chrome.identity.getAuthToken({interactive: false})).token;
+async function useHome() {
+  home = await homeOf(chrome.storage.local, silentToken);
+}
+
 async function signIn() {
-  deps = drive(true);
+  await drive(true).getToken();
+  await chrome.storage.local.set({home: 'drive', sync: {error: ''}});
+  await refresh();
+  requestSync();
+}
+
+async function chooseLocal() {
+  await chrome.storage.local.set({home: 'local'});
   await refresh();
 }
 
@@ -81,7 +97,7 @@ function button(text, onClick, className = '') {
 
 // A first press asks, a second does it. It backs down by itself.
 function deleter(className, contents, name, work) {
-  const node = make('button', {className, title: 'Move to Drive trash', ariaLabel: `Delete ${name}`});
+  const node = make('button', {className, title: 'Delete', ariaLabel: `Delete ${name}`});
   let armed = false;
   let timer;
   const disarm = () => {
@@ -96,7 +112,7 @@ function deleter(className, contents, name, work) {
     if (armed) return busy(node, 'Deleting…', work);
     armed = true;
     node.textContent = 'Delete?';
-    node.ariaLabel = `Press again to move ${name} to Drive trash`;
+    node.ariaLabel = `Press again to delete ${name}`;
     node.classList.add('armed');
     timer = setTimeout(disarm, 4000);
   }));
@@ -131,7 +147,7 @@ async function renderStatus() {
   clearTimeout(fade);
   if (status && state.status?.kind === 'saved') fade = setTimeout(() => attempt(renderStatus), 8500);
   if (saving) fade = setTimeout(() => attempt(renderStatus), 125_000);
-  el('folder').hidden = !state.folderId || signedOut;
+  el('folder').hidden = home !== 'drive' || !state.folderId;
   el('folder').href = `https://drive.google.com/drive/folders/${encodeURIComponent(state.folderId ?? '')}`;
 }
 
@@ -159,40 +175,48 @@ function renderList() {
   el('count').textContent = !saves.length ? '' : el('search').value.trim()
     ? (found.length ? `${found.length} of ${saves.length}` : `No save matches "${el('search').value.trim()}".`)
     : `${saves.length} saved`;
-  el('empty').hidden = saves.length > 0 || signedOut;
+  el('empty').hidden = saves.length > 0;
   el('search').hidden = saves.length < 6; // Nothing to search through yet.
   el('count').hidden = !el('search').value.trim();
   el('export').hidden = saves.length === 0;
+  attempt(renderBanner);
+}
+
+// One line above the library: the offer to sync, or why syncing has stopped.
+async function renderBanner() {
+  const {bannerClosed, sync} = await chrome.storage.local.get(['bannerClosed', 'sync']);
+  const stuck = home === 'drive' && sync?.error;
+  const offer = home === 'local' && saves.length > 0 && !bannerClosed;
+  el('banner').hidden = !stuck && !offer;
+  el('bannerClose').hidden = Boolean(stuck);
+  if (stuck) {
+    const {text, action} = friendly(new Error(sync.error));
+    el('bannerGo').replaceChildren(`${text} Saved here, not yet in Drive. `, make('strong', {textContent: action === 'signin' ? 'Sign in →' : 'Try again →'}));
+  } else {
+    el('bannerGo').replaceChildren('Saved on this device only. ', make('strong', {textContent: 'Take it everywhere →'}));
+  }
 }
 
 async function refresh() {
+  await useHome();
+  // Not chosen yet: ask, on the library screen only.
+  if (!home && screen === 'library') go('welcome');
+  else if (home && screen === 'welcome') go('library');
   await renderStatus();
-  try {
-    const load = async () => {
-      const files = await listSaves(deps);
-      return cached((titles) => describe(files, titles, deps));
-    };
+  const load = async () => {
+    const files = await listSaves(deps);
+    return cached((titles) => describe(files, titles, deps));
+  };
+  saves = await load();
+  // Identical extra copies are removed, and you are told.
+  const removed = extraCopies(saves).length ? await removeCopies(saves, deps) : 0;
+  if (removed) {
     saves = await load();
-    // Identical extra copies go to Drive's trash, and you are told.
-    const removed = extraCopies(saves).length ? await removeCopies(saves, deps) : 0;
-    if (removed) {
-      saves = await load();
-      toast(`Moved ${removed} identical ${removed === 1 ? 'copy' : 'copies'} to Drive trash.`);
-    }
-    loaded = true;
-    signedOut = false;
-    el('signedout').hidden = true;
-    renderList();
-  } catch (error) {
-    loaded = true; // Saving signs you in by itself, so the button still works.
-    const {text, action} = friendly(error);
-    signedOut = action === 'signin';
-    el('signedout').hidden = !signedOut;
-    el('search').hidden = saves.length < 6;
-    el('count').hidden = signedOut;
-    el('count').textContent = signedOut ? '' : `Couldn't load your saves.`;
-    if (!signedOut) toast(text, 'Try again', refresh);
+    toast(`Removed ${removed} identical ${removed === 1 ? 'copy' : 'copies'}.`);
+    requestSync();
   }
+  loaded = true;
+  renderList();
   await renderStatus();
 }
 
@@ -202,6 +226,7 @@ function go(next) {
   screen = next;
   visit++;
   el('here').hidden = el('browse').hidden = next !== 'library';
+  el('welcome').hidden = next !== 'welcome';
   el('note').hidden = next !== 'note';
   el('prefs').hidden = next !== 'settings';
   scrollTo(0, next === 'library' ? place.scroll : 0);
@@ -234,10 +259,12 @@ async function showSettings() {
 async function trash(save) {
   await open?.autosave.flush();
   await trashSave(save.id, deps);
+  requestSync();
   if (screen === 'note') await back();
   else await refresh();
-  toast(`Moved "${save.title}" to Drive trash.`, 'Undo', async () => {
+  toast(home === 'drive' ? `Moved "${save.title}" to Drive trash.` : `Deleted "${save.title}".`, 'Undo', async () => {
     await restoreSave(save.id, deps);
+    requestSync();
     await refresh();
   }, 8000);
 }
@@ -292,6 +319,7 @@ async function fillPostText(box, save, url) {
     let text;
     const fetched = await getPostText(url);
     await inTurn(() => addPostText({id: save.id, url}, {...deps, fetchPost: async () => (text = fetched)}));
+    requestSync();
     tried.delete(save.id);
     await forgetText(url, chrome.storage.local); // It is in Drive now.
     box.replaceChildren(article(text));
@@ -323,10 +351,13 @@ async function show(save) {
     id: save.id,
     storage: chrome.storage.local,
     // Read again first, so text highlighted since opening is kept.
-    write: (value) => inTurn(async () => updateSave(save.id, setNotes(await readSave(save.id, deps), value), deps)),
+    write: (value) => inTurn(async () => {
+      await updateSave(save.id, setNotes(await readSave(save.id, deps), value), deps);
+      requestSync();
+    }),
     onState: (state, error) => {
       hint.textContent = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved ✓'
-        : `Not in Drive yet, but kept on this computer. ${friendly(error).text}`;
+        : `Not saved yet, but kept on this computer. ${friendly(error).text}`;
     },
   });
   notes.addEventListener('input', () => attempt(() => keeper.change(notes.value)));
@@ -365,7 +396,6 @@ el('save').addEventListener('click', () => attempt(async () => {
   el('save').disabled = true;
   await chrome.runtime.sendMessage({type: 'save', tab: {id, url, title}});
 }));
-el('signin').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, 'Signing in…', signIn)));
 el('export').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
   const text = await exportAll(saves, deps, (n) => toast(`Exporting ${n} of ${saves.length}…`));
   download(`satchelink-export-${new Date().toISOString().slice(0, 10)}.md`, text);
@@ -373,7 +403,23 @@ el('export').addEventListener('click', (e) => attempt(() => busy(e.currentTarget
 })));
 el('settings').addEventListener('click', () => attempt(showSettings));
 el('prefsBack').addEventListener('click', () => attempt(back));
-wireSettings({onDriveConnected: refresh});
+wireSettings({
+  connectDrive: signIn,
+  stopSyncing: async () => {
+    await chooseLocal();
+    toast('New saves stay on this device. Earlier ones are still in Drive.');
+  },
+});
+el('chooseDrive').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', async () => {
+  el('welcomeState').textContent = 'Waiting for Google sign-in…';
+  try { await signIn(); } finally { el('welcomeState').textContent = ''; }
+})));
+el('bannerGo').addEventListener('click', (e) => attempt(() => busy(e.currentTarget, '', signIn)));
+el('chooseLocal').addEventListener('click', () => attempt(chooseLocal));
+el('bannerClose').addEventListener('click', () => attempt(async () => {
+  await chrome.storage.local.set({bannerClosed: true});
+  el('banner').hidden = true;
+}));
 el('search').addEventListener('input', renderList);
 
 document.addEventListener('keydown', (e) => {
@@ -395,9 +441,11 @@ document.addEventListener('keydown', (e) => {
 addEventListener('pagehide', () => open?.autosave.flush());
 
 chrome.storage.onChanged.addListener((changes) => {
+  if (changes.sync) attempt(changes.sync.newValue?.changed ? refresh : renderBanner);
   if (!changes.state) return;
   attempt(changes.state.newValue?.status?.kind === 'saved' ? refresh : renderStatus);
 });
 chrome.tabs.onActivated.addListener(() => attempt(renderStatus));
 chrome.tabs.onUpdated.addListener((id, change) => { if (change.url || change.title) attempt(renderStatus); });
 await attempt(refresh);
+requestSync();

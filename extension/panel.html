@@ -54,7 +54,12 @@
   .armed { color: var(--danger); border-color: var(--danger); white-space: nowrap; }
   .empty { padding: 12px; }
 
-  #note, #prefs { padding: 0 12px 24px; }
+  #note, #prefs, #welcome { padding: 0 12px 24px; }
+  .choice { display: block; width: 100%; text-align: left; margin-top: 10px; padding: 12px; }
+  .choice span { display: block; color: var(--dim); }
+  #banner { display: flex; align-items: center; gap: 4px; margin: 10px 12px 0; padding: 4px; border-radius: 8px; background: var(--hover); }
+  #bannerGo { flex: 1; text-align: left; border-color: transparent; }
+  #bannerGo strong { color: var(--accent); white-space: nowrap; }
   summary { cursor: pointer; margin-top: 10px; min-height: 24px; }
   #key { margin: 6px 0; }
   .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 0; display: flex; gap: 8px; }
@@ -95,14 +100,20 @@
   <p id="status" role="status"></p>
 </header>
 <main>
+  <section id="welcome" hidden aria-labelledby="welcomeTitle">
+    <h2 id="welcomeTitle" tabindex="-1">Where should your saves live?</h2>
+    <button class="choice" id="chooseDrive"><strong>Google Drive</strong><span>On all your devices. Sign in with Google.</span></button>
+    <button class="choice" id="chooseLocal"><strong>On this device</strong><span>No sign-in. You can move to Drive later.</span></button>
+    <p id="welcomeState" class="dim" role="status"></p>
+  </section>
   <section id="browse">
+    <div id="banner" hidden>
+      <button id="bannerGo">Saved on this device only. <strong>Take it everywhere →</strong></button>
+      <button id="bannerClose" class="icon" aria-label="Dismiss"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
     <div id="find">
       <input id="search" type="search" hidden placeholder="Search titles and links ( / )" aria-label="Search saves" autocomplete="off">
       <p id="count" class="dim" role="status">Loading your saves…</p>
-    </div>
-    <div id="signedout" class="empty" hidden>
-      <p>You're signed out of Google. Sign in to see your saves.</p>
-      <button id="signin" class="primary">Sign in</button>
     </div>
     <div id="empty" class="empty" hidden>
       <p><strong>Nothing saved yet.</strong></p>
@@ -114,12 +125,13 @@
   <section id="prefs" hidden aria-labelledby="prefsTitle">
     <div class="bar"><button id="prefsBack">← Back</button></div>
     <h2 id="prefsTitle" tabindex="-1">Settings</h2>
-    <h3>Google Drive</h3>
+    <h3>Where your saves go</h3>
     <p id="driveState" role="status"></p>
     <button id="drive" class="primary" hidden>Connect Google Drive</button>
     <div class="actions">
       <a id="folder" target="_blank" hidden>Open folder ↗</a>
       <button id="export" hidden>Export all saves</button>
+      <button id="stop" hidden>Stop syncing</button>
     </div>
     <h3>Text of X posts</h3>
     <p class="dim">Firecrawl reads it from the post's public link. 1 credit per post.</p>

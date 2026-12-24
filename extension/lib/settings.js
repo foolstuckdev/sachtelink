@@ -7,11 +7,16 @@ const el = (id) => document.getElementById(id);
 const firecrawl = {storage: chrome.storage.local, fetch: (...args) => fetch(...args)};
 
 async function renderDrive() {
-  let connected = true;
-  try { await drive(false).getToken(); } catch { connected = false; }
+  const {home, state} = await chrome.storage.local.get(['home', 'state']);
+  const synced = home === 'drive';
+  let connected = synced;
+  if (synced) try { await drive(false).getToken(); } catch { connected = false; }
   const email = connected ? await accountEmail(drive(false)) : undefined;
-  el('driveState').textContent = connected ? `Connected ✓ ${email ?? ''}` : 'Not connected.';
+  el('driveState').textContent = !synced ? 'On this device only.'
+    : connected ? `Google Drive ✓ ${email ?? ''}` : 'Google Drive, signed out.';
   el('drive').hidden = connected;
+  el('stop').hidden = !synced;
+  el('folder').hidden = !synced || !state?.folderId;
 }
 
 async function renderText() {
@@ -33,8 +38,9 @@ export async function renderSettings() {
   await attempt('driveState', () => {}, renderDrive);
 }
 
-export function wireSettings({onDriveConnected}) {
-  el('drive').addEventListener('click', () => attempt('driveState', async () => { await drive(true).getToken(); await onDriveConnected(); }, renderDrive));
+export function wireSettings({connectDrive, stopSyncing}) {
+  el('stop').addEventListener('click', () => attempt('driveState', stopSyncing, renderDrive));
+  el('drive').addEventListener('click', () => attempt('driveState', connectDrive, renderDrive));
   el('on').addEventListener('click', () => attempt('textState', () => {
     el('textState').textContent = 'Waiting for your approval in the sign-in window…';
     return connect({
