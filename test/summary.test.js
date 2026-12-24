@@ -49,9 +49,9 @@ test('a browser or computer that cannot do it says why', async () => {
   const why = async (options) => summaryProblem(await summarize('t', options).catch((e) => e));
   assert.match((await why({api: undefined})).text, /Chrome 138/);
   const off = await why({api: fake({availability: 'unavailable'}).api});
-  assert.match(off.text, /On-device AI.*System/); // Chrome gives no reason, so none is claimed.
+  assert.match(off.text, /isn't available.*model status/); // No setting is named: not every Chrome has one. // Chrome gives no reason, so none is claimed.
   assert.doesNotMatch(off.text, /computer can't/);
-  assert.deepEqual([off.retry, off.settings], [true, true]);
+  assert.deepEqual([off.retry, off.status], [true, true]);
 });
 test('every failure has a short line, and a way on where there is one', () => {
   const say = (name) => summaryProblem(Object.assign(new Error('x'), {name}));
