@@ -33,10 +33,24 @@ export async function saveToDrive({name, content}, {getToken, dropToken, fetch})
 
   const boundary = `satchelink-${crypto.randomUUID()}`;
   const part = (type, body) => `--${boundary}\r\nContent-Type: ${type}; charset=UTF-8\r\n\r\n${body}\r\n`;
-  return call(`${UPLOAD}&fields=id`, {
+  const uploaded = await call(`${UPLOAD}&fields=id`, {
     method: 'POST',
     headers: {'Content-Type': `multipart/related; boundary=${boundary}`},
     body: part('application/json', JSON.stringify({name, parents: [folder.id], mimeType: 'text/markdown'}))
       + part('text/markdown', content) + `--${boundary}--`,
   });
+  return {...uploaded, folderId: folder.id};
+}
+
+// Shown in the panel. Missing it never stops a save.
+export async function accountEmail({getToken, fetch}) {
+  try {
+    const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+      signal: AbortSignal.timeout(10_000),
+      headers: {Authorization: `Bearer ${await getToken()}`},
+    });
+    return res.ok ? (await res.json()).user?.emailAddress : undefined;
+  } catch {
+    return undefined;
+  }
 }

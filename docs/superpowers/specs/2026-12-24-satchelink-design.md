@@ -7,7 +7,8 @@ how browser extensions work.
 
 ## Goals
 - Right-click a link, a text selection or a page and choose "Send to Satchelink".
-  A toolbar button saves the current page.
+  A toolbar button opens a panel with a save button, the last
+  five saves, the account and a link to the folder; opening it saves nothing.
 - Each save is one Markdown file (title, link, selected text, date) in a
   `Satchelink` folder in Google Drive.
 - A save either succeeds visibly or says why it failed.

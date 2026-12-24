@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs';
 import {handle, chromeDeps} from '../extension/background.js';
 function deps(save = async () => {}) {
   const saved = [], notes = [];
-  return {saved, notes, progress: async () => { notes.push({title: 'Saving'}); }, save: async (f) => { saved.push(f); await save(); },
+  const changes = [];
+  return {saved, notes, changes, remember: async (change) => { changes.push(change({})); }, progress: async () => { notes.push({title: 'Saving'}); }, save: async (f) => { saved.push(f); await save(); },
     notify: async (title, message) => { notes.push({title, message}); }, now: () => new Date(2026, 11, 24, 12)};
 }
 test('saves and confirms', async () => {
@@ -27,10 +28,11 @@ test('save failure is reported', async () => {
 });
 test('manifest asks for no more than needed', () => {
   const m = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));
-  assert.deepEqual(m.permissions, ['contextMenus', 'activeTab', 'identity', 'notifications']);
+  assert.deepEqual(m.permissions, ['contextMenus', 'activeTab', 'identity', 'notifications', 'storage']);
   assert.deepEqual(m.host_permissions, ['https://www.googleapis.com/*']);
   assert.deepEqual(m.oauth2.scopes, ['https://www.googleapis.com/auth/drive.file']);
   assert.equal(m.content_scripts, undefined);
+  assert.equal(m.action.default_popup, 'popup.html');
 });
 test('the badge shows progress, then a tick that clears itself', async (t) => {
   t.mock.timers.enable({apis: ['setTimeout']});
@@ -48,4 +50,29 @@ test('the badge shows progress, then a tick that clears itself', async (t) => {
   await d.notify('Not saved', 'offline');
   t.mock.timers.tick(60000);
   assert.equal(badge.at(-1), '!');
+});
+test('each step is logged, without the token', async (t) => {
+  const lines = [];
+  t.mock.method(console, 'log', (...a) => lines.push(a.join(' ')));
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(
+    String(url).includes('upload') ? {id: 'f'} : {files: [{id: 'd'}]})));
+  globalThis.chrome = {
+    action: {setTitle() {}},
+    storage: {local: {get: async () => ({}), set: async () => {}}},
+    identity: {getAuthToken: async () => ({token: 'SECRET'})},
+  };
+  t.after(() => { delete globalThis.chrome; });
+  await chromeDeps().save({name: 'a.md', content: 'x'});
+  const out = lines.join('\n');
+  for (const s of ['asking Chrome to sign in', 'signed in', 'GET /drive/v3/files', 'POST /upload/drive/v3/files', '200'])
+    assert.ok(out.includes(s), s);
+  assert.ok(!out.includes('SECRET'));
+});
+test('the panel is told how each save ended', async () => {
+  const good = deps();
+  await handle({pageUrl: 'https://a.dev/'}, {title: 'Guide'}, good);
+  assert.equal(good.changes.at(-1).recent[0].title, 'Guide');
+  const bad = deps(async () => { throw new Error('offline'); });
+  await handle({pageUrl: 'https://a.dev/'}, {title: 'Guide'}, bad);
+  assert.equal(bad.changes.at(-1).status.kind, 'failed');
 });

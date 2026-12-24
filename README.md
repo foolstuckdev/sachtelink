@@ -19,7 +19,8 @@ It uses only what Chrome hands over when you click. It never reads or scrolls pa
 
 ## Using it
 
-- Toolbar button: saves the current page.
+- Toolbar button: opens a panel with **Save this page**, your last five saves, the account
+  in use and a link to the Drive folder. Opening it saves nothing.
 - On X, right-click a post's **time** (for example "2h") to save that post.
 - On the button: … means saving, a green ✓ (for a few seconds) means saved, and a red !
   means not saved (hover for the reason).

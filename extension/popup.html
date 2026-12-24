@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  body { width: 280px; margin: 0; padding: 14px; font: 13px/1.45 system-ui, sans-serif; }
+  h1 { margin: 0 0 10px; font-size: 14px; }
+  button { width: 100%; padding: 8px; border: 0; border-radius: 6px; background: #16875b; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  p { margin: 8px 0; overflow-wrap: anywhere; }
+  .muted { opacity: .65; }
+  ul { margin: 4px 0 10px; padding-left: 16px; }
+  li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  a { color: inherit; }
+</style>
+<h1>Satchelink</h1>
+<button id="save" disabled>Save this page</button>
+<p id="status" role="status"></p>
+<p class="muted" id="heading" hidden>Recent</p>
+<ul id="recent"></ul>
+<p><a id="folder" target="_blank" hidden>Open Drive folder ↗</a></p>
+<p class="muted" id="account"></p>
+<script type="module" src="popup.js"></script>
