@@ -146,7 +146,9 @@ function renderList() {
     if (label !== day) items.push(make('li', {className: 'day', textContent: (day = label)}));
     items.push(row(save));
   }
+  const focused = document.activeElement?.dataset?.id; // A redraw must not drop your place.
   el('list').replaceChildren(...items);
+  if (focused) el('list').querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({preventScroll: true});
   el('count').textContent = !saves.length ? '' : el('search').value.trim()
     ? (found.length ? `${found.length} of ${saves.length}` : `No save matches "${el('search').value.trim()}".`)
     : `${saves.length} saved`;
